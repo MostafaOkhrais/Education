@@ -4,7 +4,7 @@ android {
     namespace 'tech.thamara.app'
     compileSdk 34
     defaultConfig {
-        applicationId 'tech.thamara.app'
+        applicationId 'tech.thamara.jamiati'
         minSdk 21
         targetSdk 34
         versionCode 1
