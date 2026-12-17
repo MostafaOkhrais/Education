@@ -511,7 +511,7 @@ public class ToolActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo_mark);
         hc.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 84)));
-        TextView n = Ui.tv(this, "ثمرة طالب", 30, Ui.CREAM, true);
+        TextView n = Ui.tv(this, "جامعتي ـ ثمرة", 30, Ui.CREAM, true);
         n.setGravity(Gravity.CENTER);
         Ui.add(hc, n, 8);
         TextView s = Ui.tv(this, "شغلنا بثمر · Built to Yield", 14, Ui.TERRA, false);
