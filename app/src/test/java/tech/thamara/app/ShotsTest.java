@@ -92,6 +92,55 @@ public class ShotsTest {
         }
     }
 
+    static void prefs(String theme, String lang) {
+        Store st = new Store(org.robolectric.RuntimeEnvironment.getApplication());
+        st.put("theme", theme);
+        st.put("lang", lang);
+    }
+
+    @Test public void darkTabs() throws Exception {
+        seed(org.robolectric.RuntimeEnvironment.getApplication());
+        prefs("dark", "ar");
+        MainActivity.skipNetwork = true;
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        String[] n = {"20_dark_today", "21_dark_courses", "22_dark_tasks", "23_dark_grades", "24_dark_more"};
+        for (int i = 0; i < 5; i++) { a.tab = i; a.buildNav(); a.render(false); shot(a, n[i]); }
+        ToolActivity g = Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "gpa")).setup().get();
+        LinearLayoutHelper.fillGpa(g);
+        shot(g, "25_dark_gpa");
+    }
+
+    @Test public void english() throws Exception {
+        seed(org.robolectric.RuntimeEnvironment.getApplication());
+        prefs("light", "en");
+        MainActivity.skipNetwork = true;
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        String[] n = {"30_en_today", "31_en_courses", "32_en_tasks", "33_en_grades", "34_en_more"};
+        for (int i = 0; i < 5; i++) { a.tab = i; a.buildNav(); a.render(false); shot(a, n[i]); }
+        a.tab = 4; a.buildNav(); a.render(false); a.scroll.scrollTo(0, 99999); shot(a, "36_en_more_bottom");
+        for (String t : new String[]{"predict", "privacy", "countdown"}) {
+            ToolActivity x = Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", t)).setup().get();
+            shot(x, "35_en_" + t);
+        }
+    }
+
+    @Test public void courseAndPredict() throws Exception {
+        Context c = org.robolectric.RuntimeEnvironment.getApplication();
+        seed(c);
+        Store st = new Store(c);
+        st.put("c_course_1", "{\"sections\":[{\"name\":\"عام\",\"items\":[{\"type\":\"forum\",\"name\":\"الإعلانات\",\"url\":\"https://moodle.iugaza.edu.ps/mod/forum/view.php?id=1\"}]},"
+                + "{\"name\":\"الوحدة الأولى\",\"items\":[{\"type\":\"resource\",\"name\":\"المحاضرة الأولى - مقدمة\",\"url\":\"https://moodle.iugaza.edu.ps/mod/resource/view.php?id=2\"},"
+                + "{\"type\":\"assign\",\"name\":\"الواجب الأول\",\"url\":\"https://moodle.iugaza.edu.ps/mod/assign/view.php?id=3\"},"
+                + "{\"type\":\"quiz\",\"name\":\"اختبار قصير 1\",\"url\":\"https://moodle.iugaza.edu.ps/mod/quiz/view.php?id=4\"}]}]}");
+        ToolActivity a = Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "course").putExtra("course", "1").putExtra("name", "مبادئ البرمجة 1")).setup().get();
+        shot(a, "40_course");
+        ToolActivity p = Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "predict")).setup().get();
+        p.pe.setText("38"); p.pg.setText("3.2"); p.pcr.setText("60"); p.pnc.setText("15"); p.ptg.setText("3.5");
+        shot(p, "41_predict");
+        // ودجت
+        Widget.refresh(c);
+    }
+
     /** مساعد لتعبئة بيانات تجريبية في الحاسبة والبحث. */
     static final class LinearLayoutHelper {
         static void fillGpa(ToolActivity a) {

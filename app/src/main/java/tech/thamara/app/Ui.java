@@ -44,7 +44,7 @@ final class Ui {
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         dark = m.equals("dark") || (m.equals("auto") && night);
         if (dark) {
-            GREEN = 0xFF1E5A43; GREEN2 = 0xFF286B50; INK = 0xFFF2EFE8; BG = 0xFF0C1411; CARD = 0xFF16231D;
+            GREEN = 0xFF194A38; GREEN2 = 0xFF22604A; INK = 0xFFF2EFE8; BG = 0xFF0C1411; CARD = 0xFF16231D;
             SAND = 0xFF22312A; MUTED = 0xFF9FB0A7; LINE = 0xFF2B3B34; SOFT_GREEN = 0xFF1C3A2D; ACCENT = 0xFF7FD1A3; HINT = 0xFF6F8279;
         } else {
             GREEN = 0xFF143326; GREEN2 = 0xFF1E4A38; INK = 0xFF0C1411; BG = 0xFFF7F5F0; CARD = 0xFFFFFFFF;
@@ -103,7 +103,7 @@ final class Ui {
         t.setTypeface(font(c, b));
         t.setLineSpacing(0, 1.25f);
         t.setIncludeFontPadding(false);
-        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        t.setTextDirection(L.rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
         return t;
     }
 
@@ -316,6 +316,11 @@ final class Ui {
     static String rel(long ts) {
         long d = ts - System.currentTimeMillis() / 1000;
         if (d < 0) return L.t("انتهى");
+        if (!L.rtl) {
+            if (d < 3600) return "in " + Math.max(1, d / 60) + " min";
+            if (d < 86400) return "in " + d / 3600 + " hr";
+            return "in " + d / 86400 + (d / 86400 == 1 ? " day" : " days");
+        }
         if (d < 3600) return L.f("بعد {0} دقيقة", Math.max(1, d / 60));
         if (d < 86400) return L.f("بعد {0} ساعة", d / 3600);
         return L.f("بعد {0} يوم", d / 86400);

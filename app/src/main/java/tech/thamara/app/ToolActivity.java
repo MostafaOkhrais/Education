@@ -652,7 +652,7 @@ public class ToolActivity extends Activity {
             double need = tp / 100 * (cm + fm) - e;
             if (need <= 0) r1.setText(L.t("ناجح من الآن، حتى لو جبت صفر بالنهائي 🎉"));
             else if (need > fm) r1.setText(L.f("حتى لو جبت العلامة الكاملة، بتوصل {0} فقط من {1}", n1(e + fm), n1(cm + fm)));
-            else r1.setText(L.f("لازم تجيب {0} من {1} في النهائي ({2}%)", n1(need), n1(fm), n1(need / fm * 100)));
+            else r1.setText(L.f("لازم تجيب {0} من {1} في النهائي (يعني {2} بالمئة)", n1(need), n1(fm), n1(need / fm * 100)));
         }
         double g = num(pg), cr = num(pcr), nc = num(pnc), tg = num(ptg), ms = num(pms);
         if (Double.isNaN(g) || Double.isNaN(cr) || Double.isNaN(nc) || Double.isNaN(tg) || nc <= 0) r2.setText(L.t("اكتب الأرقام لتظهر النتيجة"));

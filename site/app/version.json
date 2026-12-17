@@ -1,7 +1,7 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.0.0.apk",
-  "notes_ar": "الإصدار الأول",
-  "notes_en": "First release"
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.1.0.apk",
+  "notes_ar": "ودجت للشاشة الرئيسية، الوضع الداكن، دعم الإنجليزية، حاسبة «كم أحتاج؟»، محتوى المواد داخل التطبيق، وإشعارات بالدرجات والمهام والمواد الجديدة",
+  "notes_en": "Home-screen widget, dark mode, English, \"What do I need?\" calculator, course contents in-app, and alerts for new grades, tasks and courses"
 }
