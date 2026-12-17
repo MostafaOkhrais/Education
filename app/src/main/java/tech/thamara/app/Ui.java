@@ -81,6 +81,7 @@ final class Ui {
         t.setTypeface(font(c, b));
         t.setLineSpacing(0, 1.25f);
         t.setIncludeFontPadding(false);
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return t;
     }
 

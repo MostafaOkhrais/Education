@@ -74,6 +74,7 @@ public class ShotsTest {
 
     @Test public void tabs() throws Exception {
         seed(org.robolectric.RuntimeEnvironment.getApplication());
+        MainActivity.skipNetwork = true;
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         String[] n = {"01_today", "02_courses", "03_tasks", "04_grades", "05_more"};
         for (int i = 0; i < 5; i++) { a.tab = i; a.buildNav(); a.render(false); shot(a, n[i]); }

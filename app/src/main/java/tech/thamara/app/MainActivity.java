@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     static final String[] TABS = {"اليوم", "موادي", "المهام", "الدرجات", "المزيد"};
     static final int[] TAB_ICONS = {R.drawable.i_home, R.drawable.i_book, R.drawable.i_tasks, R.drawable.i_chart, R.drawable.i_grid};
 
+    static boolean skipNetwork; // للاختبارات البصرية فقط
     Store st;
     Moodle mo;
     LinearLayout page, nav;
@@ -296,7 +297,7 @@ public class MainActivity extends Activity {
         if (keys.length == 0) return;
         boolean stale = refresh;
         for (String k : keys) if (st.get("c_" + k) == null || System.currentTimeMillis() - st.getLong("t_" + k) > 300_000) stale = true;
-        if (!stale) return;
+        if (!stale || skipNetwork) return;
         setLoading(true);
         io.execute(() -> {
             String problem = null;
@@ -633,7 +634,7 @@ public class MainActivity extends Activity {
         q.e.setText(courseFilter);
         put(q, 14);
         final LinearLayout holder = Ui.col(this);
-        put(holder, 0);
+        put(holder, 12);
         fillCourses(holder, cs);
         q.e.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
