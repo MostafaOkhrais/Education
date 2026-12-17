@@ -26,7 +26,7 @@ final class Reminders {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(pi);
-        if (Build.VERSION.SDK_INT >= 21) b.setColor(Brand.GREEN);
+        if (Build.VERSION.SDK_INT >= 21) b.setColor(Ui.GREEN);
         nm.notify(id, b.build());
     }
 

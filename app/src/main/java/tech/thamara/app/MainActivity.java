@@ -1,13 +1,20 @@
 package tech.thamara.app;
 
+import android.animation.LayoutTransition;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -16,14 +23,14 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    /** جامعات تأكّد وجود صفحة دخول مودل فيها. المعلَّمة «غير مؤكد» خلف حماية Cloudflare ولم أستطع فحصها آلياً. */
+    /** جامعات تأكّد وجود صفحة دخول مودل فيها. المعلَّمة «غير مؤكد» خلف حماية Cloudflare. */
     static final String[][] UNIS = {
             {"الجامعة الإسلامية - غزة", "https://moodle.iugaza.edu.ps"},
             {"جامعة الأزهر - غزة", "https://moodle.alazhar.edu.ps"},
@@ -32,12 +39,17 @@ public class MainActivity extends Activity {
             {"جامعة الأقصى (غير مؤكد)", "https://moodle.alaqsa.edu.ps"},
             {"الجامعة العربية الأمريكية (غير مؤكد)", "https://moodle.aaup.edu"}};
     static final String[] TABS = {"اليوم", "موادي", "المهام", "الدرجات", "المزيد"};
+    static final int[] TAB_ICONS = {R.drawable.i_home, R.drawable.i_book, R.drawable.i_tasks, R.drawable.i_chart, R.drawable.i_grid};
+
     Store st;
     Moodle mo;
-    LinearLayout list, bar;
-    TextView banner;
-    int tab = 0;
-    int gen = 0;
+    LinearLayout page, nav;
+    ScrollView scroll;
+    ImageView spinner;
+    String banner;
+    boolean loading;
+    int tab = 0, gen = 0;
+    String courseFilter = "";
     final Handler ui = new Handler(Looper.getMainLooper());
     final ExecutorService io = Executors.newSingleThreadExecutor();
 
@@ -52,98 +64,103 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() { io.shutdownNow(); super.onDestroy(); }
 
-    // ---------- مكوّنات مشتركة ----------
-    static View header(Activity a, String title, String action, View.OnClickListener l) {
-        LinearLayout h = new LinearLayout(a);
-        h.setOrientation(LinearLayout.HORIZONTAL);
-        h.setGravity(Gravity.CENTER_VERTICAL);
-        h.setBackgroundColor(Brand.GREEN);
-        int p = Brand.dp(a, 16);
-        h.setPadding(p, Brand.dp(a, 12), p, Brand.dp(a, 12));
-        ImageView logo = new ImageView(a);
-        logo.setImageResource(R.drawable.logo_mark);
-        h.addView(logo, new LinearLayout.LayoutParams(Brand.dp(a, 30), Brand.dp(a, 30)));
-        TextView t = Brand.tv(a, title, 18, Brand.CREAM, true);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
-        tl.setMarginStart(Brand.dp(a, 10));
-        h.addView(t, tl);
-        if (action != null) {
-            TextView x = Brand.tv(a, action, 14, Brand.TERRA, true);
-            x.setPadding(Brand.dp(a, 8), Brand.dp(a, 6), Brand.dp(a, 8), Brand.dp(a, 6));
-            x.setOnClickListener(l);
-            h.addView(x);
-        }
-        return h;
-    }
+    // =====================================================================
+    // شاشة الدخول
+    // =====================================================================
+    String chosenBase;
 
-    static String rel(long ts) {
-        long d = ts - System.currentTimeMillis() / 1000;
-        if (d < 0) return "انتهى";
-        if (d < 3600) return "بعد " + Math.max(1, d / 60) + " دقيقة";
-        if (d < 86400) return "بعد " + d / 3600 + " ساعة";
-        return "بعد " + d / 86400 + " يوم";
-    }
-
-    static String fmt(long ts) { return new SimpleDateFormat("EEEE d MMMM، HH:mm", new Locale("ar")).format(new Date(ts * 1000)); }
-
-    // ---------- شاشة الدخول ----------
     void showLogin(String msg) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.VERTICAL);
-        r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        r.setBackgroundColor(Brand.GREEN);
-        int p = Brand.dp(this, 24);
-        r.setPadding(p, Brand.dp(this, 48), p, p);
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setBackgroundColor(Ui.GREEN);
+        root.addView(new Ui.Deco(this), new FrameLayout.LayoutParams(-1, -1));
+
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout col = Ui.col(this);
+        sv.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+
+        // الجزء العلوي: الشعار والهوية
+        LinearLayout top = Ui.col(this);
+        top.setGravity(Gravity.CENTER);
+        top.setPadding(Ui.dp(this, 24), Ui.dp(this, 56), Ui.dp(this, 24), Ui.dp(this, 28));
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo_mark);
-        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(Brand.dp(this, 84), Brand.dp(this, 84));
-        ll.gravity = Gravity.CENTER_HORIZONTAL;
-        r.addView(logo, ll);
-        TextView t = Brand.tv(this, "ثمرة", 30, Brand.CREAM, true);
-        t.setGravity(Gravity.CENTER);
-        Brand.add(r, t, 8);
-        TextView s = Brand.tv(this, "مودل جامعتك، بنافذة أخف", 14, Brand.TERRA, false);
-        s.setGravity(Gravity.CENTER);
-        Brand.add(r, s, 2);
-        final android.widget.EditText site = Brand.input(this, "عنوان مودل جامعتك (مثال: moodle.example.edu)", Brand.URI);
-        final TextView pick = Brand.tv(this, "", 15, Brand.INK, false);
-        pick.setBackground(Brand.box(this, Brand.WHITE, Brand.LINE, 12));
-        pick.setPadding(Brand.dp(this, 12), Brand.dp(this, 13), Brand.dp(this, 12), Brand.dp(this, 13));
-        final String last = st.get("lastSite");
-        String shown = "اختر جامعتك  ▾";
-        boolean known = false;
-        for (String[] u : UNIS) if (u[1].equals(last)) { shown = u[0] + "  ▾"; known = true; }
-        pick.setText(shown);
-        site.setText(known ? last : last == null ? "" : last);
-        site.setVisibility(last != null && !known ? View.VISIBLE : View.GONE);
-        pick.setOnClickListener(v -> {
-            String[] names = new String[UNIS.length + 1];
-            for (int i = 0; i < UNIS.length; i++) names[i] = UNIS[i][0];
-            names[UNIS.length] = "جامعة أخرى… (اكتب العنوان)";
-            new android.app.AlertDialog.Builder(this).setTitle("جامعتك").setItems(names, (d, i) -> {
-                if (i < UNIS.length) { site.setText(UNIS[i][1]); site.setVisibility(View.GONE); pick.setText(UNIS[i][0] + "  ▾"); }
-                else { site.setText(""); site.setVisibility(View.VISIBLE); site.requestFocus(); pick.setText("جامعة أخرى  ▾"); }
-            }).show();
-        });
-        Brand.add(r, pick, 28);
-        Brand.add(r, site, 10);
-        final android.widget.EditText user = Brand.input(this, "اسم المستخدم الجامعي", Brand.TEXT);
-        final android.widget.EditText pass = Brand.input(this, "كلمة المرور", Brand.PASS);
-        site.setText(st.get("lastSite"));
-        Brand.add(r, user, 10);
-        Brand.add(r, pass, 10);
-        final TextView err = Brand.tv(this, msg == null ? "" : msg, 13, 0xFFFFB59E, false);
-        Brand.add(r, err, 10);
-        final TextView go = Brand.button(this, "دخول", true);
-        Brand.add(r, go, 10);
-        TextView note = Brand.tv(this, "كلمة المرور بتروح لموقع جامعتك مباشرة، والتطبيق ما بيحفظها. بدون خادم وسيط، بدون إعلانات.", 12, 0xFF9FB0A7, false);
-        note.setGravity(Gravity.CENTER);
-        Brand.add(r, note, 16);
+        top.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 92), Ui.dp(this, 92)));
+        TextView name = Ui.tv(this, "ثمرة", 38, Ui.CREAM, true);
+        name.setGravity(Gravity.CENTER);
+        Ui.add(top, name, 10);
+        TextView tag = Ui.tv(this, "مودل جامعتك، بنافذة أخف", 15, Ui.TERRA, false);
+        tag.setGravity(Gravity.CENTER);
+        Ui.add(top, tag, 6);
+        LinearLayout chips = Ui.row(this);
+        chips.setGravity(Gravity.CENTER);
+        String[] cs = {"خفيف جداً", "بدون خادم وسيط", "بلا إعلانات"};
+        for (String c : cs) {
+            TextView ch = Ui.chip(this, c, Ui.CREAM, 0x1FF7F5F0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMarginStart(Ui.dp(this, 4)); lp.setMarginEnd(Ui.dp(this, 4));
+            chips.addView(ch, lp);
+        }
+        Ui.add(top, chips, 18);
+        col.addView(top, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // الجزء السفلي: ورقة الدخول
+        LinearLayout sheet = Ui.col(this);
+        GradientDrawable g = Ui.rect(this, Ui.CREAM, 32);
+        float r = Ui.dp(this, 32);
+        g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        sheet.setBackground(g);
+        int p = Ui.dp(this, 22);
+        sheet.setPadding(p, Ui.dp(this, 24), p, Ui.dp(this, 22));
+        sheet.addView(Ui.tv(this, "تسجيل الدخول", 22, Ui.INK, true));
+        sheet.addView(Ui.tv(this, "بنفس حسابك الجامعي في مودل", 13, Ui.MUTED, false));
+        Ui.margin(sheet.getChildAt(1), 0, 4, 0, 0);
+
+        String last = st.get("lastSite");
+        chosenBase = last;
+        final LinearLayout uniRow = Ui.row(this);
+        uniRow.setBackground(Ui.ripple(this, Ui.WHITE, 0x1A143326, 16));
+        uniRow.setPadding(Ui.dp(this, 14), Ui.dp(this, 15), Ui.dp(this, 14), Ui.dp(this, 15));
+        uniRow.addView(Ui.icon(this, R.drawable.i_school, Ui.MUTED, 20));
+        final TextView uniTxt = Ui.tv(this, uniLabel(last), 15, last == null ? 0xFF93A29A : Ui.INK, false);
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(0, -2, 1);
+        ul.setMarginStart(Ui.dp(this, 10));
+        uniRow.addView(uniTxt, ul);
+        uniRow.addView(Ui.icon(this, R.drawable.i_chev, Ui.MUTED, 20));
+        Ui.add(sheet, uniRow, 18);
+        uniRow.setOnClickListener(v -> pickUni(base -> { chosenBase = base; uniTxt.setText(uniLabel(base)); uniTxt.setTextColor(Ui.INK); }));
+
+        final Ui.Field user = new Ui.Field(this, R.drawable.i_person, "اسم المستخدم الجامعي", Ui.TEXT);
+        final Ui.Field pass = new Ui.Field(this, R.drawable.i_lock, "كلمة المرور", Ui.PASS);
+        Ui.add(sheet, user, 10);
+        Ui.add(sheet, pass, 10);
+        final TextView err = Ui.tv(this, msg == null ? "" : msg, 13, Ui.DANGER, false);
+        err.setVisibility(msg == null ? View.GONE : View.VISIBLE);
+        Ui.add(sheet, err, 10);
+        final TextView go = Ui.button(this, "دخول", true);
+        Ui.add(sheet, go, 14);
+
+        LinearLayout priv = Ui.row(this);
+        priv.setGravity(Gravity.CENTER);
+        priv.addView(Ui.icon(this, R.drawable.i_lock, Ui.MUTED, 14));
+        TextView pt = Ui.tv(this, "كلمة المرور تروح لموقع جامعتك مباشرة، ولا تنحفظ", 12, Ui.MUTED, false);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
+        pl.setMarginStart(Ui.dp(this, 6));
+        priv.addView(pt, pl);
+        Ui.add(sheet, priv, 14);
+        col.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+
         go.setOnClickListener(v -> {
-            final String base = Moodle.normalize(site.getText().toString());
-            final String u = user.getText().toString().trim(), pw = pass.getText().toString();
-            if (base == null || u.isEmpty() || pw.isEmpty()) { err.setText("عبّي الحقول كلها"); return; }
+            final String base = chosenBase == null ? null : Moodle.normalize(chosenBase);
+            final String u = user.e.getText().toString().trim(), pw = pass.e.getText().toString();
+            if (base == null) { showErr(err, "اختر جامعتك أولاً"); return; }
+            if (u.isEmpty() || pw.isEmpty()) { showErr(err, "اكتب اسم المستخدم وكلمة المرور"); return; }
+            err.setVisibility(View.GONE);
             go.setText("جاري الدخول…");
+            go.setAlpha(0.7f);
             go.setEnabled(false);
             io.execute(() -> {
                 Moodle m = new Moodle(st);
@@ -153,56 +170,118 @@ public class MainActivity extends Activity {
                     ui.post(() -> { mo = m; showMain(); });
                 } catch (Exception e) {
                     final String w = Moodle.why(e);
-                    ui.post(() -> { err.setText(w); go.setText("دخول"); go.setEnabled(true); });
+                    ui.post(() -> { showErr(err, w); go.setText("دخول"); go.setAlpha(1f); go.setEnabled(true); });
                 }
             });
         });
-        ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Brand.GREEN);
-        sv.setFillViewport(true);
-        sv.addView(r);
-        setContentView(sv);
+        setContentView(root);
+        Ui.rise(logo, 0);
+        Ui.rise(name, 80);
+        Ui.rise(tag, 140);
+        Ui.rise(sheet, 200);
     }
 
-    // ---------- الشاشة الرئيسية ----------
-    void showMain() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setBackgroundColor(Brand.CREAM);
-        root.addView(header(this, "ثمرة", "تحديث", v -> render(true)));
-        banner = Brand.tv(this, "", 12, Brand.WHITE, false);
-        banner.setBackgroundColor(Brand.TERRA_D);
-        banner.setGravity(Gravity.CENTER);
-        banner.setPadding(0, Brand.dp(this, 6), 0, Brand.dp(this, 6));
-        banner.setVisibility(View.GONE);
-        root.addView(banner, new LinearLayout.LayoutParams(-1, -2));
+    void showErr(TextView t, String s) { t.setText(s); t.setVisibility(View.VISIBLE); Ui.rise(t, 0); }
+
+    String uniLabel(String base) {
+        if (base == null) return "اختر جامعتك";
+        for (String[] u : UNIS) if (u[1].equals(base)) return u[0];
+        return base.replace("https://", "");
+    }
+
+    interface Pick { void on(String base); }
+
+    void pickUni(final Pick cb) {
+        LinearLayout c = Ui.col(this);
+        c.addView(Ui.tv(this, "اختر جامعتك", 20, Ui.INK, true));
+        final LinearLayout list = Ui.col(this);
+        final Dialog[] dlg = new Dialog[1];
+        for (String[] u : UNIS) {
+            final String[] x = u;
+            LinearLayout r = Ui.row(this);
+            r.setBackground(Ui.ripple(this, Ui.WHITE, 0x1A143326, 16));
+            r.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+            r.addView(Ui.badge(this, x[0], 42));
+            LinearLayout t = Ui.col(this);
+            t.addView(Ui.tv(this, x[0], 15, Ui.INK, true));
+            t.addView(Ui.tv(this, x[1].replace("https://", ""), 12, Ui.MUTED, false));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+            tl.setMarginStart(Ui.dp(this, 12));
+            r.addView(t, tl);
+            r.setOnClickListener(v -> { dlg[0].dismiss(); cb.on(x[1]); });
+            Ui.add(list, r, 8);
+        }
+        final Ui.Field other = new Ui.Field(this, R.drawable.i_search, "جامعة أخرى: اكتب عنوان مودل", Ui.TEXT);
+        other.e.setOnEditorActionListener((v, a, ev) -> {
+            String s = Moodle.normalize(other.e.getText().toString());
+            if (s != null) { dlg[0].dismiss(); cb.on(s); }
+            return true;
+        });
+        other.e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        Ui.add(list, other, 14);
         ScrollView sv = new ScrollView(this);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        int p = Brand.dp(this, 16);
-        list.setPadding(p, p, p, p);
         sv.addView(list);
-        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
-        bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(Brand.WHITE);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = Ui.dp(this, 6);
+        c.addView(sv, sl);
+        dlg[0] = Ui.sheet(this, c);
+        dlg[0].show();
+    }
+
+    // =====================================================================
+    // الشاشة الرئيسية
+    // =====================================================================
+    void showMain() {
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setBackgroundColor(Ui.CREAM);
+        scroll = new ScrollView(this);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, 0, 0, Ui.dp(this, 104));
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        page = Ui.col(this);
+        scroll.addView(page);
+        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+
+        nav = Ui.row(this);
+        nav.setBackground(Ui.rect(this, Ui.WHITE, 30));
+        nav.setElevation(Ui.dp(this, 10));
+        nav.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+        LayoutTransition lt = new LayoutTransition();
+        lt.setDuration(220);
+        nav.setLayoutTransition(lt);
+        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        nl.setMargins(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 16));
+        root.addView(nav, nl);
+        setContentView(root);
+        buildNav();
+        render(true);
+    }
+
+    void buildNav() {
+        nav.removeAllViews();
         for (int i = 0; i < TABS.length; i++) {
             final int k = i;
-            TextView t = Brand.tv(this, TABS[i], 13, Brand.MUTED, true);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, Brand.dp(this, 14), 0, Brand.dp(this, 14));
-            t.setOnClickListener(v -> { tab = k; render(false); });
-            bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            boolean on = i == tab;
+            LinearLayout it = Ui.row(this);
+            it.setGravity(Gravity.CENTER);
+            it.setBackground(on ? Ui.ripple(this, Ui.GREEN, 0x33FFFFFF, 22) : Ui.ripple(this, 0x00FFFFFF, 0x22143326, 22));
+            it.setPadding(Ui.dp(this, on ? 14 : 8), Ui.dp(this, 11), Ui.dp(this, on ? 14 : 8), Ui.dp(this, 11));
+            it.addView(Ui.icon(this, TAB_ICONS[i], on ? Ui.TERRA : Ui.MUTED, 22));
+            if (on) {
+                TextView t = Ui.tv(this, TABS[i], 13, Ui.CREAM, true);
+                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+                tl.setMarginStart(Ui.dp(this, 7));
+                it.addView(t, tl);
+            }
+            it.setOnClickListener(v -> { if (tab != k) { tab = k; courseFilter = ""; buildNav(); render(false); scroll.scrollTo(0, 0); } });
+            nav.addView(it, new LinearLayout.LayoutParams(on ? -2 : 0, -2, on ? 0 : 1));
         }
-        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        setContentView(root);
-        render(true);
     }
 
     String[] keysFor(int t) {
         switch (t) {
-            case 0: return new String[]{"events", "notifs"};
+            case 0: return new String[]{"events", "notifs", "courses"};
             case 1: return new String[]{"courses"};
             case 2: return new String[]{"events"};
             case 3: return new String[]{"grades"};
@@ -211,19 +290,14 @@ public class MainActivity extends Activity {
     }
 
     void render(boolean refresh) {
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            TextView t = (TextView) bar.getChildAt(i);
-            t.setTextColor(i == tab ? Brand.TERRA_D : Brand.MUTED);
-        }
         final int my = ++gen;
         draw();
         final String[] keys = keysFor(tab);
-        if (keys.length == 0) { banner.setVisibility(View.GONE); return; }
-        boolean stale = false;
-        for (String k : keys) if (st.get("c_" + k) == null || refresh || System.currentTimeMillis() - st.getLong("t_" + k) > 300_000) stale = true;
-        if (!stale) { banner.setVisibility(View.GONE); return; }
-        banner.setText("جاري التحديث…");
-        banner.setVisibility(View.VISIBLE);
+        if (keys.length == 0) return;
+        boolean stale = refresh;
+        for (String k : keys) if (st.get("c_" + k) == null || System.currentTimeMillis() - st.getLong("t_" + k) > 300_000) stale = true;
+        if (!stale) return;
+        setLoading(true);
         io.execute(() -> {
             String problem = null;
             boolean expired = false;
@@ -237,18 +311,110 @@ public class MainActivity extends Activity {
             final String pr = problem;
             final boolean ex = expired;
             ui.post(() -> {
-                if (my != gen || isDestroyed()) return;
+                if (isDestroyed()) return;
+                setLoading(false);
                 if (ex) { st.put("sesskey", null); showLogin(pr); return; }
-                if (pr == null) banner.setVisibility(View.GONE);
-                else banner.setText("غير متصل: عرض آخر نسخة محفوظة · " + pr);
-                draw();
+                banner = pr;
+                if (my == gen) draw();
             });
         });
     }
 
-    // ---------- الرسم ----------
+    void setLoading(boolean on) {
+        loading = on;
+        if (spinner == null) return;
+        spinner.animate().cancel();
+        if (on) spinner.animate().rotationBy(36000).setDuration(60000).setInterpolator(new LinearInterpolator()).start();
+        else spinner.setRotation(0);
+    }
+
+    // =====================================================================
+    // مكوّنات الصفحات
+    // =====================================================================
+    void put(View v, int top) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(Ui.dp(this, 16), Ui.dp(this, top), Ui.dp(this, 16), 0);
+        page.addView(v, lp);
+    }
+
+    View refreshBtn(boolean onDark) {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackground(Ui.ripple(this, onDark ? 0x24F7F5F0 : Ui.WHITE, 0x33E37850, 22));
+        f.setElevation(onDark ? 0 : Ui.dp(this, 2));
+        spinner = Ui.icon(this, R.drawable.i_refresh, onDark ? Ui.CREAM : Ui.GREEN, 22);
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER);
+        f.addView(spinner, ip);
+        f.setOnClickListener(v -> { if (!loading) render(true); });
+        f.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        return f;
+    }
+
+    View statusPill() {
+        TextView t = Ui.tv(this, "  " + (banner == null ? "" : "غير متصل · آخر نسخة محفوظة"), 12, Ui.TERRA_D, true);
+        t.setBackground(Ui.rect(this, 0x1FE37850, 20));
+        t.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
+        return t;
+    }
+
+    void pageTitle(String title, String sub) {
+        LinearLayout r = Ui.row(this);
+        r.setPadding(0, Ui.dp(this, 22), 0, 0);
+        LinearLayout t = Ui.col(this);
+        t.addView(Ui.tv(this, title, 28, Ui.INK, true));
+        if (sub != null) { TextView s = Ui.tv(this, sub, 13, Ui.MUTED, false); t.addView(s); Ui.margin(s, 0, 4, 0, 0); }
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(refreshBtn(false));
+        put(r, 8);
+        if (banner != null) put(statusPill(), 8);
+    }
+
+    JSONArray cached(String key, String field) {
+        try {
+            String s = st.get("c_" + key);
+            if (s == null) return null;
+            if (field == null) return new JSONArray(s);
+            JSONArray a = new JSONObject(s).optJSONArray(field);
+            return a == null ? new JSONArray() : a;
+        } catch (Exception e) { return null; }
+    }
+
+    void open(String url) {
+        if (url == null || url.isEmpty()) return;
+        startActivity(new Intent(this, WebActivity.class).putExtra("url", url));
+    }
+
+    void tool(String t) { startActivity(new Intent(this, ToolActivity.class).putExtra("tool", t)); }
+
+    View emptyState(String title, String sub) {
+        LinearLayout c = Ui.col(this);
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(0, Ui.dp(this, 40), 0, Ui.dp(this, 20));
+        FrameLayout ring = new FrameLayout(this);
+        ring.setBackground(Ui.rect(this, Ui.SOFT_GREEN, 40));
+        ImageView ic = Ui.icon(this, R.drawable.i_check, Ui.GREEN, 36);
+        ring.addView(ic, new FrameLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36), Gravity.CENTER));
+        c.addView(ring, new LinearLayout.LayoutParams(Ui.dp(this, 80), Ui.dp(this, 80)));
+        TextView t = Ui.tv(this, title, 17, Ui.INK, true);
+        t.setGravity(Gravity.CENTER);
+        Ui.add(c, t, 14);
+        if (sub != null) {
+            TextView s = Ui.tv(this, sub, 13, Ui.MUTED, false);
+            s.setGravity(Gravity.CENTER);
+            Ui.add(c, s, 4);
+        }
+        return c;
+    }
+
+    void animateIn() {
+        for (int i = 0; i < Math.min(page.getChildCount(), 9); i++) Ui.rise(page.getChildAt(i), i * 45);
+    }
+
+    // =====================================================================
+    // الرسم
+    // =====================================================================
     void draw() {
-        list.removeAllViews();
+        page.removeAllViews();
+        spinner = null;
         try {
             switch (tab) {
                 case 0: drawToday(); break;
@@ -258,121 +424,391 @@ public class MainActivity extends Activity {
                 default: drawMore();
             }
         } catch (Exception e) {
-            Brand.add(list, Brand.tv(this, "تعذّر عرض البيانات. اضغط «تحديث».", 14, Brand.MUTED, false), 0);
+            put(emptyState("تعذّر عرض البيانات", "اضغط زر التحديث"), 20);
+        }
+        if (loading && spinner != null) setLoading(true);
+        animateIn();
+    }
+
+    String first(String full) {
+        if (full == null || full.trim().isEmpty()) return "طالب";
+        return full.trim().split("\\s+")[0];
+    }
+
+    String greeting() {
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return h < 12 ? "صباح الخير" : h < 18 ? "مساء الخير" : "مساء النور";
+    }
+
+    // ---------- اليوم ----------
+    void drawToday() {
+        FrameLayout hero = new FrameLayout(this);
+        float r = Ui.dp(this, 32);
+        GradientDrawable g = Ui.rect(this, Ui.GREEN, 0);
+        g.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+        hero.setBackground(g);
+        hero.setClipToOutline(true);
+        hero.addView(new Ui.Deco(this), new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout hc = Ui.col(this);
+        hc.setPadding(Ui.dp(this, 20), Ui.dp(this, 44), Ui.dp(this, 20), Ui.dp(this, 70));
+        LinearLayout top = Ui.row(this);
+        TextView av = Ui.tv(this, first(st.get("name")).substring(0, 1), 18, Ui.GREEN, true);
+        av.setGravity(Gravity.CENTER);
+        av.setBackground(Ui.rect(this, Ui.TERRA, 22));
+        top.addView(av, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        LinearLayout tt = Ui.col(this);
+        tt.addView(Ui.tv(this, greeting() + "،", 13, 0xFFB9CBC1, false));
+        tt.addView(Ui.tv(this, first(st.get("name")), 22, Ui.CREAM, true));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(Ui.dp(this, 12));
+        top.addView(tt, tl);
+        top.addView(refreshBtn(true));
+        hc.addView(top);
+        TextView date = Ui.tv(this, Ui.fmt(System.currentTimeMillis() / 1000, "EEEE، d MMMM"), 13, Ui.TERRA, true);
+        Ui.add(hc, date, 18);
+        hero.addView(hc);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        page.addView(hero, hp);
+
+        JSONArray ev = cached("events", "events"), nt = cached("notifs", "notifications"), cs = cached("courses", "courses");
+        int unread = 0;
+        for (int i = 0; nt != null && i < nt.length(); i++) if (!nt.optJSONObject(i).optBoolean("read")) unread++;
+
+        // شريط الأرقام فوق الهيرو
+        LinearLayout stats = Ui.row(this);
+        stats.setGravity(Gravity.CENTER);
+        String[][] sx = {{String.valueOf(cs == null ? 0 : cs.length()), "مواد"}, {String.valueOf(ev == null ? 0 : ev.length()), "مهام قادمة"}, {String.valueOf(unread), "إشعارات جديدة"}};
+        for (int i = 0; i < 3; i++) {
+            LinearLayout c = Ui.card(this);
+            c.setGravity(Gravity.CENTER);
+            c.setPadding(Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12));
+            TextView n = Ui.tv(this, sx[i][0], 24, i == 2 && unread > 0 ? Ui.TERRA_D : Ui.GREEN, true);
+            n.setGravity(Gravity.CENTER);
+            c.addView(n);
+            TextView l = Ui.tv(this, sx[i][1], 12, Ui.MUTED, false);
+            l.setGravity(Gravity.CENTER);
+            c.addView(l);
+            Ui.margin(l, 0, 4, 0, 0);
+            Ui.weight(stats, c, 1, i == 2 ? 0 : 10);
+        }
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.setMargins(Ui.dp(this, 16), -Ui.dp(this, 46), Ui.dp(this, 16), 0);
+        page.addView(stats, sp);
+        if (banner != null) put(statusPill(), 12);
+
+        if (ev == null) { put(Ui.skeleton(this, 3), 22); return; }
+
+        // الموعد الأقرب
+        put(sectionTitle("الأقرب تسليماً", null), 24);
+        if (ev.length() == 0) put(emptyState("ما عندك مهام قريبة", "استمتع بوقتك، وبنذكّرك أول ما يظهر شي"), 4);
+        else put(heroDeadline(ev.optJSONObject(0)), 10);
+        for (int i = 1; i < Math.min(4, ev.length()); i++) put(eventRow(ev.optJSONObject(i)), 10);
+        if (ev.length() > 4) {
+            TextView more = Ui.button(this, "كل المهام (" + ev.length() + ")", false);
+            more.setOnClickListener(v -> { tab = 2; buildNav(); render(false); });
+            put(more, 12);
+        }
+
+        // الإشعارات
+        if (nt != null && nt.length() > 0) {
+            put(sectionTitle("آخر الإشعارات", unread > 0 ? unread + " جديد" : null), 26);
+            for (int i = 0; i < Math.min(5, nt.length()); i++) put(notifRow(nt.optJSONObject(i)), 10);
         }
     }
 
-    JSONArray cached(String key, String field) throws Exception {
-        String s = st.get("c_" + key);
-        if (s == null) return new JSONArray();
-        if (field == null) return new JSONArray(s);
-        JSONArray a = new JSONObject(s).optJSONArray(field);
-        return a == null ? new JSONArray() : a;
+    View sectionTitle(String t, String chip) {
+        LinearLayout r = Ui.row(this);
+        r.addView(Ui.tv(this, t, 18, Ui.INK, true), new LinearLayout.LayoutParams(0, -2, 1));
+        if (chip != null) r.addView(Ui.chip(this, chip, Ui.WHITE, Ui.TERRA_D));
+        return r;
     }
 
-    void open(String url) {
-        if (url == null || url.isEmpty()) return;
-        startActivity(new Intent(this, WebActivity.class).putExtra("url", url));
-    }
-
-    TextView empty(String s) { return Brand.tv(this, s, 14, Brand.MUTED, false); }
-
-    void drawToday() throws Exception {
-        JSONArray ev = cached("events", "events");
-        Brand.add(list, Brand.tv(this, "أقرب مواعيد التسليم", 15, Brand.GREEN, true), 0);
-        if (ev.length() == 0) Brand.add(list, empty(st.get("c_events") == null ? "جاري التحميل…" : "ما في مهام قريبة. ✓"), 8);
-        for (int i = 0; i < Math.min(3, ev.length()); i++) eventCard(ev.getJSONObject(i), i == 0);
-        JSONArray n = cached("notifs", "notifications");
-        Brand.add(list, Brand.tv(this, "آخر الإشعارات", 15, Brand.GREEN, true), 22);
-        if (n.length() == 0) Brand.add(list, empty("ما في إشعارات."), 8);
-        for (int i = 0; i < Math.min(8, n.length()); i++) {
-            final JSONObject o = n.getJSONObject(i);
-            LinearLayout c = Brand.card(this);
-            c.addView(Brand.tv(this, android.text.Html.fromHtml(o.optString("subject")).toString(), 14, Brand.INK, !o.optBoolean("read")));
-            c.addView(Brand.tv(this, fmt(o.optLong("timecreated")), 12, Brand.MUTED, false));
-            c.setOnClickListener(v -> open(o.optString("contexturl")));
-            Brand.add(list, c, 8);
-        }
-    }
-
-    void eventCard(final JSONObject e, boolean hero) {
-        LinearLayout c = Brand.card(this);
-        if (hero) c.setBackground(Brand.box(this, Brand.GREEN, 0, 14));
-        int fg = hero ? Brand.CREAM : Brand.INK;
-        c.addView(Brand.tv(this, e.optString("name"), hero ? 17 : 15, fg, true));
+    View heroDeadline(final JSONObject e) {
+        long ts = e.optLong("timesort");
+        long d = Math.max(0, ts - System.currentTimeMillis() / 1000);
+        LinearLayout c = Ui.col(this);
+        c.setBackground(Ui.ripple(this, Ui.WHITE, 0x1A143326, 24));
+        c.setElevation(Ui.dp(this, 3));
+        c.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+        int col = Ui.urgency(ts);
+        LinearLayout top = Ui.row(this);
+        top.addView(Ui.chip(this, d == 0 ? "انتهى الموعد" : "الأقرب", Ui.WHITE, col));
+        c.addView(top);
+        TextView title = Ui.tv(this, android.text.Html.fromHtml(e.optString("name")).toString(), 18, Ui.INK, true);
+        Ui.add(c, title, 12);
         JSONObject co = e.optJSONObject("course");
-        if (co != null) c.addView(Brand.tv(this, co.optString("fullname"), 13, hero ? 0xFF9FB0A7 : Brand.MUTED, false));
-        c.addView(Brand.tv(this, rel(e.optLong("timesort")) + "  ·  " + fmt(e.optLong("timesort")), 13, hero ? Brand.TERRA : Brand.TERRA_D, true));
-        c.setOnClickListener(v -> open(e.optString("url")));
-        Brand.add(list, c, 8);
+        if (co != null) Ui.add(c, Ui.tv(this, co.optString("fullname"), 13, Ui.MUTED, false), 4);
+        LinearLayout tiles = Ui.row(this);
+        long[] v = {d / 86400, (d % 86400) / 3600, (d % 3600) / 60};
+        String[] lb = {"يوم", "ساعة", "دقيقة"};
+        for (int i = 0; i < 3; i++) {
+            LinearLayout t = Ui.col(this);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(Ui.rect(this, (col & 0x00FFFFFF) | 0x1A000000, 16));
+            t.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 10));
+            TextView n = Ui.tv(this, String.valueOf(v[i]), 28, col, true);
+            n.setGravity(Gravity.CENTER);
+            t.addView(n);
+            TextView l = Ui.tv(this, lb[i], 12, Ui.MUTED, false);
+            l.setGravity(Gravity.CENTER);
+            t.addView(l);
+            Ui.margin(l, 0, 2, 0, 0);
+            Ui.weight(tiles, t, 1, i == 2 ? 0 : 10);
+        }
+        Ui.add(c, tiles, 16);
+        Ui.add(c, Ui.tv(this, Ui.fmt(ts, "EEEE d MMMM، HH:mm"), 13, Ui.INK, true), 12);
+        c.setOnClickListener(x -> open(e.optString("url")));
+        return c;
     }
 
-    void drawEvents() throws Exception {
+    View eventRow(final JSONObject e) {
+        long ts = e.optLong("timesort");
+        int col = Ui.urgency(ts);
+        LinearLayout c = Ui.card(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        View rail = new View(this);
+        rail.setBackground(Ui.rect(this, col, 3));
+        c.addView(rail, new LinearLayout.LayoutParams(Ui.dp(this, 5), Ui.dp(this, 46)));
+        LinearLayout t = Ui.col(this);
+        t.addView(Ui.tv(this, android.text.Html.fromHtml(e.optString("name")).toString(), 15, Ui.INK, true));
+        JSONObject co = e.optJSONObject("course");
+        if (co != null) { TextView s = Ui.tv(this, co.optString("fullname"), 12, Ui.MUTED, false); t.addView(s); Ui.margin(s, 0, 3, 0, 0); }
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(Ui.dp(this, 12)); tl.setMarginEnd(Ui.dp(this, 8));
+        c.addView(t, tl);
+        c.addView(Ui.chip(this, Ui.rel(ts), col, (col & 0x00FFFFFF) | 0x1F000000));
+        c.setOnClickListener(x -> open(e.optString("url")));
+        return c;
+    }
+
+    View notifRow(final JSONObject o) {
+        boolean unread = !o.optBoolean("read");
+        LinearLayout c = Ui.card(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout ic = new FrameLayout(this);
+        ic.setBackground(Ui.rect(this, unread ? 0x1FE37850 : Ui.SAND, 20));
+        ic.addView(Ui.icon(this, R.drawable.i_bell, unread ? Ui.TERRA_D : Ui.MUTED, 20), new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
+        c.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        LinearLayout t = Ui.col(this);
+        t.addView(Ui.tv(this, android.text.Html.fromHtml(o.optString("subject")).toString(), 14, Ui.INK, unread));
+        TextView s = Ui.tv(this, Ui.fmt(o.optLong("timecreated"), "d MMMM، HH:mm"), 12, Ui.MUTED, false);
+        t.addView(s);
+        Ui.margin(s, 0, 3, 0, 0);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(Ui.dp(this, 12));
+        c.addView(t, tl);
+        c.setOnClickListener(x -> open(o.optString("contexturl")));
+        return c;
+    }
+
+    // ---------- المهام ----------
+    void drawEvents() {
+        pageTitle("المهام", "مرتبة حسب الأقرب، وتذكير قبل بيوم وبساعتين");
         JSONArray ev = cached("events", "events");
-        if (ev.length() == 0) Brand.add(list, empty(st.get("c_events") == null ? "جاري التحميل…" : "ما في مهام قريبة."), 0);
-        for (int i = 0; i < ev.length(); i++) eventCard(ev.getJSONObject(i), false);
-        Brand.add(list, empty("تذكير قبل التسليم بيوم وبساعتين، حتى بدون نت."), 14);
-    }
-
-    void drawCourses() throws Exception {
-        JSONArray cs = cached("courses", "courses");
-        if (cs.length() == 0) Brand.add(list, empty(st.get("c_courses") == null ? "جاري التحميل…" : "ما لقيت مواد."), 0);
-        for (int i = 0; i < cs.length(); i++) {
-            final JSONObject c = cs.getJSONObject(i);
-            LinearLayout card = Brand.card(this);
-            card.addView(Brand.tv(this, c.optString("fullname"), 15, Brand.INK, true));
-            if (c.has("progress") && !c.isNull("progress"))
-                card.addView(Brand.tv(this, "الإنجاز " + Math.round(c.optDouble("progress")) + "%", 12, Brand.TERRA_D, false));
-            TextView note = Brand.tv(this, "ملاحظات المادة", 12, Brand.MUTED, true);
-            note.setPadding(0, Brand.dp(this, 8), 0, 0);
-            note.setOnClickListener(v -> startActivity(new Intent(this, ToolActivity.class).putExtra("tool", "notes")
-                    .putExtra("course", c.optString("id")).putExtra("name", c.optString("fullname"))));
-            card.addView(note);
-            card.setOnClickListener(v -> open(c.optString("viewurl")));
-            Brand.add(list, card, i == 0 ? 0 : 10);
+        if (ev == null) { put(Ui.skeleton(this, 4), 18); return; }
+        if (ev.length() == 0) { put(emptyState("ما في مهام قريبة", "كل شي تمام ✓"), 10); return; }
+        Map<String, JSONArray> groups = new LinkedHashMap<>();
+        for (String k : new String[]{"متأخرة", "اليوم", "غداً", "هذا الأسبوع", "لاحقاً"}) groups.put(k, new JSONArray());
+        for (int i = 0; i < ev.length(); i++) groups.get(Ui.bucket(ev.optJSONObject(i).optLong("timesort"))).put(ev.optJSONObject(i));
+        for (Map.Entry<String, JSONArray> g : groups.entrySet()) {
+            if (g.getValue().length() == 0) continue;
+            LinearLayout h = Ui.row(this);
+            boolean late = g.getKey().equals("متأخرة");
+            h.addView(Ui.tv(this, g.getKey(), 15, late ? Ui.DANGER : Ui.GREEN, true));
+            h.addView(Ui.chip(this, String.valueOf(g.getValue().length()), Ui.MUTED, Ui.SAND));
+            Ui.margin(h.getChildAt(1), 8, 0, 0, 0);
+            put(h, 22);
+            for (int i = 0; i < g.getValue().length(); i++) put(eventRow(g.getValue().optJSONObject(i)), 10);
         }
     }
 
-    void drawGrades() throws Exception {
+    // ---------- المواد ----------
+    void drawCourses() {
+        JSONArray cs = cached("courses", "courses");
+        pageTitle("موادي", cs == null ? null : cs.length() + " مادة هذا الفصل");
+        if (cs == null) { put(Ui.skeleton(this, 4), 18); return; }
+        final Ui.Field q = new Ui.Field(this, R.drawable.i_search, "ابحث في موادك", Ui.TEXT);
+        q.e.setText(courseFilter);
+        put(q, 14);
+        final LinearLayout holder = Ui.col(this);
+        put(holder, 0);
+        fillCourses(holder, cs);
+        q.e.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable e) { courseFilter = e.toString(); fillCourses(holder, cached("courses", "courses")); }
+        });
+    }
+
+    void fillCourses(LinearLayout h, JSONArray cs) {
+        h.removeAllViews();
+        int n = 0;
+        for (int i = 0; cs != null && i < cs.length(); i++) {
+            final JSONObject c = cs.optJSONObject(i);
+            String name = android.text.Html.fromHtml(c.optString("fullname")).toString();
+            if (!courseFilter.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(courseFilter.toLowerCase(Locale.ROOT))) continue;
+            LinearLayout card = Ui.card(this);
+            LinearLayout top = Ui.row(this);
+            top.addView(Ui.badge(this, name, 48));
+            LinearLayout t = Ui.col(this);
+            t.addView(Ui.tv(this, name, 15, Ui.INK, true));
+            String sn = c.optString("shortname");
+            if (!sn.isEmpty() && !sn.equals(name)) { TextView s = Ui.tv(this, sn, 12, Ui.MUTED, false); t.addView(s); Ui.margin(s, 0, 3, 0, 0); }
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+            tl.setMarginStart(Ui.dp(this, 12));
+            top.addView(t, tl);
+            FrameLayout nb = new FrameLayout(this);
+            nb.setBackground(Ui.ripple(this, Ui.SAND, 0x33E37850, 18));
+            nb.addView(Ui.icon(this, R.drawable.i_edit, Ui.GREEN, 18), new FrameLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18), Gravity.CENTER));
+            nb.setOnClickListener(v -> startActivity(new Intent(this, ToolActivity.class).putExtra("tool", "notes")
+                    .putExtra("course", c.optString("id")).putExtra("name", name)));
+            top.addView(nb, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+            card.addView(top);
+            if (c.has("progress") && !c.isNull("progress")) {
+                double pr = c.optDouble("progress");
+                LinearLayout pr2 = Ui.row(this);
+                pr2.addView(new Ui.Bar(this, (float) (pr / 100), Ui.PALETTE[Math.abs(name.hashCode()) % Ui.PALETTE.length]),
+                        new LinearLayout.LayoutParams(0, Ui.dp(this, 7), 1));
+                TextView pt = Ui.tv(this, Math.round(pr) + "%", 12, Ui.MUTED, true);
+                LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
+                pl.setMarginStart(Ui.dp(this, 10));
+                pr2.addView(pt, pl);
+                Ui.add(card, pr2, 14);
+            }
+            card.setOnClickListener(v -> open(c.optString("viewurl")));
+            Ui.add(h, card, n == 0 ? 0 : 10);
+            n++;
+        }
+        if (n == 0) h.addView(emptyState("ما لقيت مواد", courseFilter.isEmpty() ? null : "جرّب كلمة ثانية"));
+    }
+
+    // ---------- الدرجات ----------
+    void drawGrades() {
         JSONArray g = cached("grades", null);
-        if (g.length() == 0) Brand.add(list, empty(st.get("c_grades") == null ? "جاري التحميل…" : "ما لقيت درجات معروضة."), 0);
+        pageTitle("الدرجات", g == null ? null : g.length() + " مادة");
+        if (g == null) { put(Ui.skeleton(this, 4), 18); return; }
+        LinearLayout calc = Ui.row(this);
+        calc.setBackground(Ui.ripple(this, Ui.GREEN, 0x33FFFFFF, 20));
+        calc.setElevation(Ui.dp(this, 3));
+        calc.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        FrameLayout ic = new FrameLayout(this);
+        ic.setBackground(Ui.rect(this, 0x26E37850, 22));
+        ic.addView(Ui.icon(this, R.drawable.i_calc, Ui.TERRA, 22), new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
+        calc.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        LinearLayout t = Ui.col(this);
+        t.addView(Ui.tv(this, "حاسبة المعدل", 16, Ui.CREAM, true));
+        TextView s = Ui.tv(this, "للفصل وللتراكمي، بمقياس جامعتك", 12, 0xFFB9CBC1, false);
+        t.addView(s);
+        Ui.margin(s, 0, 3, 0, 0);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(Ui.dp(this, 12));
+        calc.addView(t, tl);
+        calc.addView(Ui.icon(this, R.drawable.i_chev, Ui.TERRA, 20));
+        calc.setOnClickListener(v -> tool("gpa"));
+        put(calc, 16);
+        if (g.length() == 0) { put(emptyState("ما لقيت درجات معروضة", "ممكن موقع جامعتك ما بيعرضها هون"), 10); return; }
         for (int i = 0; i < g.length(); i++) {
-            final JSONObject o = g.getJSONObject(i);
-            LinearLayout c = Brand.card(this);
+            final JSONObject o = g.optJSONObject(i);
+            LinearLayout c = Ui.card(this);
             c.setOrientation(LinearLayout.HORIZONTAL);
             c.setGravity(Gravity.CENTER_VERTICAL);
-            c.addView(Brand.tv(this, o.optString("c"), 15, Brand.INK, true), new LinearLayout.LayoutParams(0, -2, 1));
-            c.addView(Brand.tv(this, o.optString("g"), 16, Brand.TERRA_D, true));
+            c.addView(Ui.badge(this, o.optString("c"), 40));
+            TextView n = Ui.tv(this, o.optString("c"), 15, Ui.INK, true);
+            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, -2, 1);
+            nl.setMarginStart(Ui.dp(this, 12)); nl.setMarginEnd(Ui.dp(this, 8));
+            c.addView(n, nl);
+            String gr = o.optString("g");
+            int col = gradeColor(gr);
+            c.addView(Ui.chip(this, gr.isEmpty() || gr.equals("-") ? "—" : gr, col, (col & 0x00FFFFFF) | 0x1F000000));
             c.setOnClickListener(v -> open(o.optString("u")));
-            Brand.add(list, c, i == 0 ? 0 : 8);
+            put(c, 10);
         }
-        TextView b = Brand.button(this, "حاسبة المعدل", false);
-        b.setOnClickListener(v -> tool("gpa"));
-        Brand.add(list, b, 16);
     }
 
-    void tool(String t) { startActivity(new Intent(this, ToolActivity.class).putExtra("tool", t)); }
+    int gradeColor(String g) {
+        try {
+            double v = Double.parseDouble(g.replaceAll("[^0-9.]", ""));
+            if (g.contains("%") || v > 10) return v >= 80 ? Ui.OK : v >= 60 ? Ui.WARN : Ui.DANGER;
+            return Ui.GREEN;
+        } catch (Exception e) { return Ui.MUTED; }
+    }
 
+    // ---------- المزيد ----------
     void drawMore() {
-        String[][] items = {{"gpa", "حاسبة المعدل", "للفصل وللتراكمي، بمقياس جامعتك"},
-                {"countdown", "عدّاد الامتحانات", "كم باقي على كل امتحان"},
-                {"notes", "الملاحظات", "ملاحظات خاصة لكل مادة"},
-                {"search", "بحث بدون نت", "في كل المحفوظ على جوالك"},
-                {"about", "حول ثمرة", "الخصوصية والمصدر"}};
-        for (int i = 0; i < items.length; i++) {
-            final String k = items[i][0];
-            LinearLayout c = Brand.card(this);
-            c.addView(Brand.tv(this, items[i][1], 15, Brand.INK, true));
-            c.addView(Brand.tv(this, items[i][2], 12, Brand.MUTED, false));
-            c.setOnClickListener(v -> tool(k));
-            Brand.add(list, c, i == 0 ? 0 : 10);
+        FrameLayout hero = new FrameLayout(this);
+        float r = Ui.dp(this, 32);
+        GradientDrawable gd = Ui.rect(this, Ui.GREEN, 0);
+        gd.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+        hero.setBackground(gd);
+        hero.setClipToOutline(true);
+        hero.addView(new Ui.Deco(this), new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout hc = Ui.row(this);
+        hc.setPadding(Ui.dp(this, 20), Ui.dp(this, 46), Ui.dp(this, 20), Ui.dp(this, 30));
+        String nm = st.get("name") == null ? "طالب" : st.get("name");
+        TextView av = Ui.tv(this, first(nm).substring(0, 1), 24, Ui.GREEN, true);
+        av.setGravity(Gravity.CENTER);
+        av.setBackground(Ui.rect(this, Ui.TERRA, 32));
+        hc.addView(av, new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 64)));
+        LinearLayout t = Ui.col(this);
+        t.addView(Ui.tv(this, nm, 19, Ui.CREAM, true));
+        TextView u = Ui.tv(this, uniLabel(st.get("base")), 13, Ui.TERRA, false);
+        t.addView(u);
+        Ui.margin(u, 0, 4, 0, 0);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(Ui.dp(this, 14));
+        hc.addView(t, tl);
+        hero.addView(hc);
+        page.addView(hero, new LinearLayout.LayoutParams(-1, -2));
+
+        put(Ui.tv(this, "أدواتك", 18, Ui.INK, true), 24);
+        String[][] items = {{"gpa", "حاسبة المعدل", "للفصل وللتراكمي"}, {"countdown", "عدّاد الامتحانات", "كم باقي لكل امتحان"},
+                {"notes", "الملاحظات", "لكل مادة على حدة"}, {"search", "بحث بدون نت", "في كل المحفوظ"}};
+        int[] ics = {R.drawable.i_calc, R.drawable.i_timer, R.drawable.i_edit, R.drawable.i_search};
+        for (int i = 0; i < 4; i += 2) {
+            LinearLayout rw = Ui.row(this);
+            for (int j = 0; j < 2; j++) {
+                final String k = items[i + j][0];
+                LinearLayout c = Ui.card(this);
+                int col = Ui.PALETTE[(i + j) % Ui.PALETTE.length];
+                FrameLayout ic = new FrameLayout(this);
+                ic.setBackground(Ui.rect(this, (col & 0x00FFFFFF) | 0x24000000, 14));
+                ic.addView(Ui.icon(this, ics[i + j], col, 22), new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
+                c.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+                TextView tt = Ui.tv(this, items[i + j][1], 15, Ui.INK, true);
+                Ui.add(c, tt, 12);
+                Ui.add(c, Ui.tv(this, items[i + j][2], 12, Ui.MUTED, false), 3);
+                c.setOnClickListener(v -> tool(k));
+                Ui.weight(rw, c, 1, j == 1 ? 0 : 10);
+            }
+            put(rw, 10);
         }
-        TextView out = Brand.button(this, "تسجيل الخروج ومسح بيانات التطبيق", false);
+        LinearLayout about = Ui.card(this);
+        about.setOrientation(LinearLayout.HORIZONTAL);
+        about.setGravity(Gravity.CENTER_VERTICAL);
+        about.addView(Ui.icon(this, R.drawable.i_info, Ui.GREEN, 22));
+        TextView at = Ui.tv(this, "حول ثمرة والخصوصية", 15, Ui.INK, true);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(0, -2, 1);
+        al.setMarginStart(Ui.dp(this, 12));
+        about.addView(at, al);
+        about.addView(Ui.icon(this, R.drawable.i_chev, Ui.MUTED, 20));
+        about.setOnClickListener(v -> tool("about"));
+        put(about, 10);
+
+        TextView out = Ui.button(this, "تسجيل الخروج ومسح بيانات التطبيق", false);
+        out.setTextColor(Ui.DANGER);
+        out.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22C8432F),
+                Ui.stroke(this, 0, Ui.DANGER, 16, 1.5f), null));
         out.setOnClickListener(v -> {
             st.wipe();
             mo = null;
-            showLogin("تم تسجيل الخروج ومسح كل بيانات التطبيق من الجوال");
+            banner = null;
+            showLogin("تم تسجيل الخروج، ومسحنا كل بيانات التطبيق من جوالك");
         });
-        Brand.add(list, out, 22);
+        put(out, 24);
+        TextView foot = Ui.tv(this, "ثمرة · شغلنا بثمر · thamara.tech", 12, Ui.MUTED, false);
+        foot.setGravity(Gravity.CENTER);
+        put(foot, 18);
     }
 }

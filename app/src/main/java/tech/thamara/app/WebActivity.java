@@ -39,7 +39,7 @@ public class WebActivity extends Activity {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
-        root.addView(bar, new LinearLayout.LayoutParams(-1, Brand.dp(this, 3)));
+        root.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 3)));
         web = new WebView(this);
         root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);

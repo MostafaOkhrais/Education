@@ -176,6 +176,8 @@ final class Moodle {
                     ? "اسم المستخدم أو كلمة المرور غير صحيحة" : "ما قدرت أتعرف على صفحة الجامعة. تأكد من العنوان");
         }
         sesskey = sk;
+        String nm = find(r.body, "class=\"usertext[^\"]*\"[^>]*>([^<]+)<");
+        if (nm != null) st.put("name", android.text.Html.fromHtml(nm).toString().trim());
         String id = find(r.body, "\"userId\":(\\d+)");
         if (id == null) id = find(r.body, "data-userid=\"(\\d+)\"");
         uid = id == null ? 0 : Long.parseLong(id);
