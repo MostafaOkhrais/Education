@@ -266,6 +266,59 @@ final class Moodle {
         }
     }
 
+    /** محتوى مادة: أقسام وأنشطة (ملفات، واجبات، اختبارات...) من صفحة المادة نفسها. */
+    String course(String id) throws IOException {
+        Res r = req("GET", base + "/course/view.php?id=" + enc(id), null, null);
+        if (!r.body.contains("logout.php")) throw new Expired();
+        String out = parseCourse(r.body, base);
+        st.put("c_course_" + id, out);
+        st.putLong("t_course_" + id, System.currentTimeMillis());
+        return out;
+    }
+
+    static String strip(String h) {
+        String t = h.replaceAll("(?s)<span class=\"accesshide[^\"]*\">.*?</span>", "")
+                .replaceAll("(?s)<[^>]+>", " ")
+                .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+                .replace("&#039;", "'").replace("&#39;", "'").replace("&nbsp;", " ");
+        return t.replaceAll("\\s+", " ").trim();
+    }
+
+    /** يحلّل صفحة المادة (موودل 3.x و4.x) إلى {sections:[{name,items:[{type,name,url}]}]}. */
+    static String parseCourse(String html, String base) {
+        JSONArray secs = new JSONArray();
+        try {
+            Matcher m = Pattern.compile("<li[^>]*\\bid=\"section-(\\d+)\"[^>]*>").matcher(html);
+            java.util.ArrayList<int[]> pos = new java.util.ArrayList<>();
+            java.util.ArrayList<String> tags = new java.util.ArrayList<>();
+            while (m.find()) { pos.add(new int[]{m.start(), m.end()}); tags.add(m.group()); }
+            for (int k = 0; k < pos.size(); k++) {
+                int end = k + 1 < pos.size() ? pos.get(k + 1)[0] : html.length();
+                String chunk = html.substring(pos.get(k)[1], end);
+                String tag = tags.get(k);
+                String name = find(tag, "data-sectionname=\"([^\"]*)\"");
+                if (name == null) name = find(tag, "aria-label=\"([^\"]*)\"");
+                if (name == null) {
+                    String h = find(chunk, "(?s)<h3[^>]*sectionname[^>]*>(.*?)</h3>");
+                    if (h != null) name = strip(h);
+                }
+                name = name == null ? "" : strip(name);
+                JSONArray items = new JSONArray();
+                java.util.HashSet<String> seen = new java.util.HashSet<>();
+                Matcher a = Pattern.compile("(?s)<a[^>]*href=\"([^\"]*/mod/(\\w+)/view\\.php\\?id=\\d+[^\"]*)\"[^>]*>(.*?)</a>").matcher(chunk);
+                while (a.find()) {
+                    String url = a.group(1).replace("&amp;", "&");
+                    String nm = strip(a.group(3));
+                    if (nm.isEmpty() || seen.contains(url)) continue;
+                    seen.add(url);
+                    items.put(new JSONObject().put("type", a.group(2)).put("name", nm).put("url", url));
+                }
+                if (items.length() > 0) secs.put(new JSONObject().put("name", name).put("items", items));
+            }
+            return new JSONObject().put("sections", secs).toString();
+        } catch (Exception e) { return "{\"sections\":[]}"; }
+    }
+
     private String grades() throws IOException {
         Res r = req("GET", base + "/grade/report/overview/index.php", null, null);
         if (!r.body.contains("logout.php")) throw new Expired();

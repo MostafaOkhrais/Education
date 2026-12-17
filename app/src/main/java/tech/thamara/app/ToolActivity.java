@@ -50,7 +50,7 @@ public class ToolActivity extends Activity {
         root.setLayoutDirection(L.dir());
         root.setBackgroundColor(Ui.BG);
         String title = "gpa".equals(mode) ? "حاسبة المعدل" : "countdown".equals(mode) ? "عدّاد الامتحانات"
-                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "predict".equals(mode) ? "كم أحتاج؟" : "حول ثمرة";
+                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "predict".equals(mode) ? "كم أحتاج؟" : "course".equals(mode) ? getIntent().getStringExtra("name") : "حول ثمرة";
         if ("about".equals(mode)) { buildAbout(); setContentView(root); return; }
 
         LinearLayout bar = Ui.row(this);
@@ -84,6 +84,7 @@ public class ToolActivity extends Activity {
             case "notes": notes(); break;
             case "privacy": privacy(); break;
             case "predict": predict(); break;
+            case "course": course(); break;
             default: search();
         }
         for (int i = 0; i < Math.min(body.getChildCount(), 8); i++) Ui.rise(body.getChildAt(i), i * 40);
@@ -661,6 +662,95 @@ public class ToolActivity extends Activity {
             else if (need <= 0) r2.setText(L.t("بتوصل هدفك من الآن 🎉"));
             else r2.setText(L.f("لازم يكون معدل هالفصل {0} على الأقل", n1(need)));
         }
+    }
+
+    // ================= محتوى المادة =================
+    LinearLayout courseBody;
+    boolean courseHas;
+
+    void course() {
+        final String id = getIntent().getStringExtra("course");
+        courseBody = Ui.col(this);
+        Ui.add(body, courseBody, 0);
+        final String cached = st.get("c_course_" + id);
+        courseHas = cached != null;
+        if (cached != null) drawCourse(cached, id);
+        else courseBody.addView(Ui.skeleton(this, 4));
+        final Moodle mo = new Moodle(st);
+        new Thread(() -> {
+            String err = null, out = null;
+            try { out = mo.course(id); } catch (Exception e) { err = Moodle.why(e); }
+            final String o = out, e2 = err;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (o != null) { courseBody.removeAllViews(); drawCourse(o, id); }
+                else if (!courseHas) { courseBody.removeAllViews(); courseBody.addView(msgCard(e2)); }
+            });
+        }).start();
+    }
+
+    View msgCard(String t) {
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.tv(this, t == null ? "تعذّر تحميل المادة" : t, 14, Ui.INK, false));
+        return c;
+    }
+
+    static String typeName(String t) {
+        switch (t) {
+            case "resource": return "ملف";
+            case "folder": return "مجلد";
+            case "assign": return "واجب";
+            case "quiz": return "اختبار";
+            case "forum": return "نقاش";
+            case "url": return "رابط";
+            case "page": return "صفحة";
+            case "bigbluebuttonbn": case "zoom": return "لقاء";
+            default: return "نشاط";
+        }
+    }
+
+    static int typeColor(String t) {
+        switch (t) {
+            case "resource": case "folder": return Ui.PALETTE[0];
+            case "assign": return Ui.TERRA_D;
+            case "quiz": return Ui.PALETTE[3];
+            case "forum": return Ui.PALETTE[2];
+            default: return Ui.PALETTE[5];
+        }
+    }
+
+    void drawCourse(String json, String id) {
+        try {
+            JSONArray secs = new JSONObject(json).optJSONArray("sections");
+            if (secs == null || secs.length() == 0) {
+                courseBody.addView(msgCard(L.t("ما قدرت أقرأ محتوى المادة هون. افتحها في المتصفح من الزر تحت.")));
+            }
+            for (int i = 0; secs != null && i < secs.length(); i++) {
+                JSONObject sc = secs.getJSONObject(i);
+                String nm = sc.optString("name");
+                if (!nm.isEmpty()) Ui.add(courseBody, Ui.tv(this, nm, 15, Ui.ACCENT, true), i == 0 ? 4 : 20);
+                JSONArray its = sc.getJSONArray("items");
+                for (int k = 0; k < its.length(); k++) {
+                    final JSONObject o = its.getJSONObject(k);
+                    LinearLayout r = Ui.card(this);
+                    r.setOrientation(LinearLayout.HORIZONTAL);
+                    r.setGravity(Gravity.CENTER_VERTICAL);
+                    r.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+                    String ty = o.optString("type");
+                    int col = typeColor(ty);
+                    TextView chip = Ui.chip(this, typeName(ty), col, (col & 0x00FFFFFF) | 0x24000000);
+                    LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+                    cl.setMarginEnd(Ui.dp(this, 12));
+                    r.addView(chip, cl);
+                    r.addView(Ui.tv(this, o.optString("name"), 14, Ui.INK, true), new LinearLayout.LayoutParams(0, -2, 1));
+                    r.setOnClickListener(v -> startActivity(new Intent(this, WebActivity.class).putExtra("url", o.optString("url"))));
+                    Ui.add(courseBody, r, 8);
+                }
+            }
+            TextView web = Ui.button(this, "فتح المادة في المتصفح الداخلي", false);
+            web.setOnClickListener(v -> startActivity(new Intent(this, WebActivity.class).putExtra("url", new Moodle(st).base + "/course/view.php?id=" + id)));
+            Ui.add(courseBody, web, 20);
+        } catch (Exception e) { courseBody.addView(msgCard(null)); }
     }
 
     void site() {

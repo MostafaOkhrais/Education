@@ -686,7 +686,8 @@ public class MainActivity extends Activity {
                 pr2.addView(pt, pl);
                 Ui.add(card, pr2, 14);
             }
-            card.setOnClickListener(v -> open(c.optString("viewurl")));
+            card.setOnClickListener(v -> startActivity(new Intent(this, ToolActivity.class).putExtra("tool", "course")
+                    .putExtra("course", c.optString("id")).putExtra("name", name)));
             Ui.add(h, card, n == 0 ? 0 : 10);
             n++;
         }
