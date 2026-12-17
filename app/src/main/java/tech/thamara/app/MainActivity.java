@@ -23,6 +23,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
+    /** جامعات تأكّد وجود صفحة دخول مودل فيها. المعلَّمة «غير مؤكد» خلف حماية Cloudflare ولم أستطع فحصها آلياً. */
+    static final String[][] UNIS = {
+            {"الجامعة الإسلامية - غزة", "https://moodle.iugaza.edu.ps"},
+            {"جامعة الأزهر - غزة", "https://moodle.alazhar.edu.ps"},
+            {"جامعة النجاح الوطنية", "https://moodle.najah.edu"},
+            {"الكلية الجامعية للعلوم التطبيقية", "https://moodle.ucas.edu.ps"},
+            {"جامعة الأقصى (غير مؤكد)", "https://moodle.alaqsa.edu.ps"},
+            {"الجامعة العربية الأمريكية (غير مؤكد)", "https://moodle.aaup.edu"}};
     static final String[] TABS = {"اليوم", "موادي", "المهام", "الدرجات", "المزيد"};
     Store st;
     Moodle mo;
@@ -98,10 +106,30 @@ public class MainActivity extends Activity {
         s.setGravity(Gravity.CENTER);
         Brand.add(r, s, 2);
         final android.widget.EditText site = Brand.input(this, "عنوان مودل جامعتك (مثال: moodle.example.edu)", Brand.URI);
+        final TextView pick = Brand.tv(this, "", 15, Brand.INK, false);
+        pick.setBackground(Brand.box(this, Brand.WHITE, Brand.LINE, 12));
+        pick.setPadding(Brand.dp(this, 12), Brand.dp(this, 13), Brand.dp(this, 12), Brand.dp(this, 13));
+        final String last = st.get("lastSite");
+        String shown = "اختر جامعتك  ▾";
+        boolean known = false;
+        for (String[] u : UNIS) if (u[1].equals(last)) { shown = u[0] + "  ▾"; known = true; }
+        pick.setText(shown);
+        site.setText(known ? last : last == null ? "" : last);
+        site.setVisibility(last != null && !known ? View.VISIBLE : View.GONE);
+        pick.setOnClickListener(v -> {
+            String[] names = new String[UNIS.length + 1];
+            for (int i = 0; i < UNIS.length; i++) names[i] = UNIS[i][0];
+            names[UNIS.length] = "جامعة أخرى… (اكتب العنوان)";
+            new android.app.AlertDialog.Builder(this).setTitle("جامعتك").setItems(names, (d, i) -> {
+                if (i < UNIS.length) { site.setText(UNIS[i][1]); site.setVisibility(View.GONE); pick.setText(UNIS[i][0] + "  ▾"); }
+                else { site.setText(""); site.setVisibility(View.VISIBLE); site.requestFocus(); pick.setText("جامعة أخرى  ▾"); }
+            }).show();
+        });
+        Brand.add(r, pick, 28);
+        Brand.add(r, site, 10);
         final android.widget.EditText user = Brand.input(this, "اسم المستخدم الجامعي", Brand.TEXT);
         final android.widget.EditText pass = Brand.input(this, "كلمة المرور", Brand.PASS);
         site.setText(st.get("lastSite"));
-        Brand.add(r, site, 28);
         Brand.add(r, user, 10);
         Brand.add(r, pass, 10);
         final TextView err = Brand.tv(this, msg == null ? "" : msg, 13, 0xFFFFB59E, false);
