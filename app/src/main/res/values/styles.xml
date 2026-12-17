@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Thamara" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#143326</item>
+        <item name="android:navigationBarColor">#143326</item>
+        <item name="android:windowBackground">#F7F5F0</item>
+        <item name="android:colorAccent">#E37850</item>
+    </style>
+</resources>
