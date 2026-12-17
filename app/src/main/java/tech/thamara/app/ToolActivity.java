@@ -5,6 +5,7 @@ import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
 import android.graphics.drawable.GradientDrawable;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -48,7 +49,7 @@ public class ToolActivity extends Activity {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setBackgroundColor(Ui.CREAM);
         String title = "gpa".equals(mode) ? "حاسبة المعدل" : "countdown".equals(mode) ? "عدّاد الامتحانات"
-                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "حول ثمرة";
+                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "حول ثمرة";
         if ("about".equals(mode)) { buildAbout(); setContentView(root); return; }
 
         LinearLayout bar = Ui.row(this);
@@ -80,6 +81,7 @@ public class ToolActivity extends Activity {
             case "gpa": gpa(); break;
             case "countdown": countdown(); break;
             case "notes": notes(); break;
+            case "privacy": privacy(); break;
             default: search();
         }
         for (int i = 0; i < Math.min(body.getChildCount(), 8); i++) Ui.rise(body.getChildAt(i), i * 40);
@@ -555,8 +557,45 @@ public class ToolActivity extends Activity {
             Ui.add(b, c, i == 0 ? 8 : 10);
             Ui.rise(c, 80 + i * 60);
         }
+        TextView pv = Ui.button(this, "سياسة الخصوصية", true);
+        pv.setOnClickListener(v -> startActivity(new Intent(this, ToolActivity.class).putExtra("tool", "privacy")));
+        Ui.add(b, pv, 16);
+        TextView web = Ui.button(this, "زيارة موقعنا · thamara.tech", false);
+        web.setOnClickListener(v -> site());
+        Ui.add(b, web, 10);
         TextView foot = Ui.tv(this, "thamara.tech · الإصدار 1.0", 12, Ui.MUTED, false);
         foot.setGravity(Gravity.CENTER);
         Ui.add(b, foot, 20);
+    }
+
+    void site() {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://thamara.tech"))); }
+        catch (Exception e) { android.widget.Toast.makeText(this, "thamara.tech", android.widget.Toast.LENGTH_LONG).show(); }
+    }
+
+    // ================= سياسة الخصوصية =================
+    void privacy() {
+        String[][] sec = {
+            {"آخر تحديث", "ديسمبر 2026. هذه السياسة تخص تطبيق «ثمرة» من ثمرة (thamara.tech)."},
+            {"ما هو التطبيق", "ثمرة تطبيق مجاني يعرض بياناتك من موقع مودل الخاص بجامعتك: المواد والمهام والدرجات والإشعارات. هو غير تابع لـ Moodle ولا لأي جامعة."},
+            {"ما الذي نجمعه", "لا نجمع أي بيانات عنك. ما في حسابات عندنا، وما في خادم وسيط، وما في إعلانات ولا أدوات تتبع أو تحليلات."},
+            {"كلمة المرور", "تُرسل كلمة المرور إلى موقع جامعتك مباشرة عبر اتصال مشفّر (HTTPS) لتسجيل الدخول فقط، ولا تُحفظ على جوالك ولا في أي مكان."},
+            {"ما يُحفظ على جوالك", "بعد الدخول يُحفظ على جوالك فقط: جلسة الدخول (كوكيز الجامعة)، ونسخة من مواديك ومهامك ودرجاتك وإشعاراتك لعرضها بدون نت، وملاحظاتك وعدّاداتك وحسابات المعدل. كل ذلك داخل مساحة التطبيق الخاصة ولا يُرسل لأي جهة."},
+            {"الاتصال بالإنترنت", "يتصل التطبيق بموقع جامعتك فقط (والعنوان الذي تختاره). لا يتصل بأي خادم آخر."},
+            {"الإشعارات والتذكيرات", "تُجدول التذكيرات (قبل موعد التسليم بيوم وبساعتين) محلياً على جوالك، ويفحص التطبيق الإشعارات الجديدة دورياً من موقع جامعتك. يمكنك إيقافها من إعدادات النظام."},
+            {"الأذونات", "الإنترنت (للاتصال بالجامعة)، الإشعارات (للتذكيرات)، والتشغيل بعد إعادة التشغيل (لإعادة جدولة التذكيرات)."},
+            {"حذف بياناتك", "من «المزيد» ثم «تسجيل الخروج ومسح بيانات التطبيق» تُمسح كل البيانات المحفوظة والتذكيرات والكوكيز فوراً. وحذف التطبيق يمسح كل شيء أيضاً."},
+            {"الأطفال", "التطبيق موجّه لطلبة الجامعات ولا يجمع بيانات من أحد."},
+            {"التغييرات والتواصل", "إذا تغيّرت هذه السياسة سننشر النسخة الجديدة في التطبيق وعلى thamara.tech. للتواصل: عبر موقعنا thamara.tech."}};
+        for (int i = 0; i < sec.length; i++) {
+            LinearLayout c = Ui.card(this);
+            c.addView(Ui.tv(this, sec[i][0], 15, Ui.GREEN, true));
+            TextView d = Ui.tv(this, sec[i][1], 14, Ui.INK, false);
+            Ui.add(c, d, 6);
+            Ui.add(body, c, i == 0 ? 4 : 10);
+        }
+        TextView web = Ui.button(this, "زيارة موقعنا · thamara.tech", false);
+        web.setOnClickListener(v -> site());
+        Ui.add(body, web, 16);
     }
 }
