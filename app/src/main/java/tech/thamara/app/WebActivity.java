@@ -79,8 +79,8 @@ public class WebActivity extends Activity {
                 r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 r.setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, name);
                 ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
-                Toast.makeText(this, "بدأ التنزيل: " + name, Toast.LENGTH_SHORT).show();
-            } catch (Exception e) { Toast.makeText(this, "تعذّر التنزيل", Toast.LENGTH_SHORT).show(); }
+                Toast.makeText(this, L.f("بدأ التنزيل: {0}", name), Toast.LENGTH_SHORT).show();
+            } catch (Exception e) { Toast.makeText(this, L.t("تعذّر التنزيل"), Toast.LENGTH_SHORT).show(); }
         });
         web.loadUrl(url);
     }

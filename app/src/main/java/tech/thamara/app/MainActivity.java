@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
             if (base == null) { showErr(err, "اختر جامعتك أولاً"); return; }
             if (u.isEmpty() || pw.isEmpty()) { showErr(err, "اكتب اسم المستخدم وكلمة المرور"); return; }
             err.setVisibility(View.GONE);
-            go.setText("جاري الدخول…");
+            go.setText(L.t("جاري الدخول…"));
             go.setAlpha(0.7f);
             go.setEnabled(false);
             io.execute(() -> {
@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
                     ui.post(() -> { mo = m; showMain(); });
                 } catch (Exception e) {
                     final String w = Moodle.why(e);
-                    ui.post(() -> { showErr(err, w); go.setText("دخول"); go.setAlpha(1f); go.setEnabled(true); });
+                    ui.post(() -> { showErr(err, w); go.setText(L.t("دخول")); go.setAlpha(1f); go.setEnabled(true); });
                 }
             });
         });
@@ -186,11 +186,11 @@ public class MainActivity extends Activity {
         Ui.rise(sheet, 200);
     }
 
-    void showErr(TextView t, String s) { t.setText(s); t.setVisibility(View.VISIBLE); Ui.rise(t, 0); }
+    void showErr(TextView t, String s) { t.setText(L.t(s)); t.setVisibility(View.VISIBLE); Ui.rise(t, 0); }
 
     String uniLabel(String base) {
-        if (base == null) return "اختر جامعتك";
-        for (String[] u : UNIS) if (u[1].equals(base)) return u[0];
+        if (base == null) return L.t("اختر جامعتك");
+        for (String[] u : UNIS) if (u[1].equals(base)) return L.t(u[0]);
         return base.replace("https://", "");
     }
 
@@ -438,13 +438,13 @@ public class MainActivity extends Activity {
     }
 
     String first(String full) {
-        if (full == null || full.trim().isEmpty()) return "طالب";
+        if (full == null || full.trim().isEmpty()) return L.t("طالب");
         return full.trim().split("\\s+")[0];
     }
 
     String greeting() {
         int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        return h < 12 ? "صباح الخير" : h < 18 ? "مساء الخير" : "مساء النور";
+        return L.t(h < 12 ? "صباح الخير" : h < 18 ? "مساء الخير" : "مساء النور");
     }
 
     // ---------- اليوم ----------
@@ -464,7 +464,7 @@ public class MainActivity extends Activity {
         av.setBackground(Ui.rect(this, Ui.TERRA, 22));
         top.addView(av, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
         LinearLayout tt = Ui.col(this);
-        tt.addView(Ui.tv(this, greeting() + "،", 13, 0xFFB9CBC1, false));
+        tt.addView(Ui.tv(this, greeting() + (L.rtl ? "،" : ","), 13, 0xFFB9CBC1, false));
         tt.addView(Ui.tv(this, first(st.get("name")), 22, Ui.CREAM, true));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(Ui.dp(this, 12));
@@ -513,14 +513,14 @@ public class MainActivity extends Activity {
         else put(heroDeadline(ev.optJSONObject(0)), 10);
         for (int i = 1; i < Math.min(4, ev.length()); i++) put(eventRow(ev.optJSONObject(i)), 10);
         if (ev.length() > 4) {
-            TextView more = Ui.button(this, "كل المهام (" + ev.length() + ")", false);
+            TextView more = Ui.button(this, L.f("كل المهام ({0})", ev.length()), false);
             more.setOnClickListener(v -> { tab = 2; buildNav(); render(false); });
             put(more, 12);
         }
 
         // الإشعارات
         if (nt != null && nt.length() > 0) {
-            put(sectionTitle("آخر الإشعارات", unread > 0 ? unread + " جديد" : null), 26);
+            put(sectionTitle("آخر الإشعارات", unread > 0 ? L.f("{0} جديد", unread) : null), 26);
             for (int i = 0; i < Math.min(5, nt.length()); i++) put(notifRow(nt.optJSONObject(i)), 10);
         }
     }
@@ -636,7 +636,7 @@ public class MainActivity extends Activity {
     // ---------- المواد ----------
     void drawCourses() {
         JSONArray cs = cached("courses", "courses");
-        pageTitle("موادي", cs == null ? null : cs.length() + " مادة هذا الفصل");
+        pageTitle("موادي", cs == null ? null : L.f("{0} مادة هذا الفصل", cs.length()));
         if (cs == null) { put(Ui.skeleton(this, 4), 18); return; }
         final Ui.Field q = new Ui.Field(this, R.drawable.i_search, "ابحث في موادك", Ui.TEXT);
         q.e.setText(courseFilter);
@@ -697,7 +697,7 @@ public class MainActivity extends Activity {
     // ---------- الدرجات ----------
     void drawGrades() {
         JSONArray g = cached("grades", null);
-        pageTitle("الدرجات", g == null ? null : g.length() + " مادة");
+        pageTitle("الدرجات", g == null ? null : L.f("{0} مادة", g.length()));
         if (g == null) { put(Ui.skeleton(this, 4), 18); return; }
         LinearLayout calc = Ui.row(this);
         calc.setBackground(Ui.ripple(this, Ui.GREEN, 0x33FFFFFF, 20));
@@ -802,7 +802,7 @@ public class MainActivity extends Activity {
         hero.addView(new Ui.Deco(this), new FrameLayout.LayoutParams(-1, -1));
         LinearLayout hc = Ui.row(this);
         hc.setPadding(Ui.dp(this, 20), Ui.dp(this, 46), Ui.dp(this, 20), Ui.dp(this, 30));
-        String nm = st.get("name") == null ? "طالب" : st.get("name");
+        String nm = st.get("name") == null ? L.t("طالب") : st.get("name");
         TextView av = Ui.tv(this, first(nm).substring(0, 1), 24, Ui.GREEN, true);
         av.setGravity(Gravity.CENTER);
         av.setBackground(Ui.rect(this, Ui.TERRA, 32));
@@ -909,7 +909,7 @@ public class MainActivity extends Activity {
             st.wipe();
             mo = null;
             banner = null;
-            showLogin("تم تسجيل الخروج، ومسحنا كل بيانات التطبيق من جوالك");
+            showLogin(L.t("تم تسجيل الخروج، ومسحنا كل بيانات التطبيق من جوالك"));
         });
         put(out, 24);
         TextView foot = Ui.tv(this, "ثمرة · شغلنا بثمر · thamara.tech", 12, Ui.MUTED, false);

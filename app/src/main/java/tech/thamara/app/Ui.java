@@ -322,7 +322,7 @@ final class Ui {
     }
 
     static String fmt(long ts, String pattern) {
-        return new java.text.SimpleDateFormat(pattern, arLatin()).format(new java.util.Date(ts * 1000));
+        return new java.text.SimpleDateFormat(L.rtl ? pattern : pattern.replace("،", ","), arLatin()).format(new java.util.Date(ts * 1000));
     }
 
     /** درجة الاستعجال: لون يعبّر عن قرب الموعد. */

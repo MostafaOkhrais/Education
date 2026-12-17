@@ -208,14 +208,14 @@ public class ToolActivity extends Activity {
             double c = num((EditText) r.getChildAt(1)), g = num((EditText) r.getChildAt(2));
             if (!Double.isNaN(c) && !Double.isNaN(g) && c > 0) { sum += c * g; cr += c; }
         }
-        if (cr == 0) { semNum.setText("—"); semLbl.setText("معدل الفصل"); cumNum.setText("—"); return; }
+        if (cr == 0) { semNum.setText("—"); semLbl.setText(L.t("معدل الفصل")); cumNum.setText("—"); return; }
         semNum.setText(String.format(Locale.US, "%.2f", sum / cr));
-        semLbl.setText(String.format(Locale.US, "معدل الفصل · %.0f ساعة", cr));
+        semLbl.setText(L.f("معدل الفصل · {0} ساعة", String.format(Locale.US, "%.0f", cr)));
         double pg = num(prevGpa), pc = num(prevCr);
         if (!Double.isNaN(pg) && !Double.isNaN(pc) && pc >= 0) {
             cumNum.setText(String.format(Locale.US, "%.2f", (sum + pg * pc) / (cr + pc)));
-            cumLbl.setText(String.format(Locale.US, "التراكمي · %.0f ساعة", cr + pc));
-        } else { cumNum.setText("—"); cumLbl.setText("المعدل التراكمي"); }
+            cumLbl.setText(L.f("التراكمي · {0} ساعة", String.format(Locale.US, "%.0f", cr + pc)));
+        } else { cumNum.setText("—"); cumLbl.setText(L.t("المعدل التراكمي")); }
     }
 
     // ================= عدّاد الامتحانات =================
@@ -270,7 +270,7 @@ public class ToolActivity extends Activity {
             t.addView(s);
             Ui.margin(s, 0, 4, 0, 0);
             if (!past) {
-                TextView h = Ui.tv(this, "و " + hrs + " ساعة", 12, hero ? Ui.TERRA : col, true);
+                TextView h = Ui.tv(this, L.f("و {0} ساعة", hrs), 12, hero ? Ui.TERRA : col, true);
                 t.addView(h);
                 Ui.margin(h, 0, 3, 0, 0);
             }
@@ -314,7 +314,7 @@ public class ToolActivity extends Activity {
         ok.setOnClickListener(v -> {
             String n = name.e.getText().toString().trim();
             if (n.isEmpty()) { name.e.setError("اكتب اسم المادة"); return; }
-            if (when[0] == 0) { pick.setText("اختر التاريخ والوقت أولاً"); return; }
+            if (when[0] == 0) { pick.setText(L.t("اختر التاريخ والوقت أولاً")); return; }
             try { JSONArray x = load("exams"); x.put(new JSONObject().put("n", n).put("t", when[0])); st.put("exams", x.toString()); }
             catch (Exception ignored) { }
             d.dismiss();
@@ -339,7 +339,7 @@ public class ToolActivity extends Activity {
         if (noteBox == null || noteKey == null) return;
         String t = noteBox.getText().toString();
         st.put(noteKey, t.trim().isEmpty() ? null : t);
-        if (saved != null) saved.setText("تم الحفظ ✓");
+        if (saved != null) saved.setText(L.t("تم الحفظ ✓"));
     };
 
     void notes() {
@@ -403,7 +403,7 @@ public class ToolActivity extends Activity {
         noteBox.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable e) { saved.setText("جاري الحفظ…"); ui.removeCallbacks(saveNow); ui.postDelayed(saveNow, 600); }
+            public void afterTextChanged(Editable e) { saved.setText(L.t("جاري الحفظ…")); ui.removeCallbacks(saveNow); ui.postDelayed(saveNow, 600); }
         });
         Ui.add(body, noteBox, 14);
     }
@@ -442,7 +442,7 @@ public class ToolActivity extends Activity {
                 n++;
             }
         }
-        if (n == 0) Ui.add(out, Ui.tv(this, "ما لقيت شي لـ «" + q + "»", 14, Ui.MUTED, false), 18);
+        if (n == 0) Ui.add(out, Ui.tv(this, L.f("ما لقيت شي لـ «{0}»", q), 14, Ui.MUTED, false), 18);
     }
 
     void result(LinearLayout out, String kind, int ic, String title, String sub, String q) {
@@ -765,8 +765,8 @@ public class ToolActivity extends Activity {
             {"ما هو التطبيق", "ثمرة تطبيق مجاني يعرض بياناتك من موقع مودل الخاص بجامعتك: المواد والمهام والدرجات والإشعارات. هو غير تابع لـ Moodle ولا لأي جامعة."},
             {"ما الذي نجمعه", "لا نجمع أي بيانات عنك. ما في حسابات عندنا، وما في خادم وسيط، وما في إعلانات ولا أدوات تتبع أو تحليلات."},
             {"كلمة المرور", "تُرسل كلمة المرور إلى موقع جامعتك مباشرة عبر اتصال مشفّر (HTTPS) لتسجيل الدخول فقط، ولا تُحفظ على جوالك ولا في أي مكان."},
-            {"ما يُحفظ على جوالك", "بعد الدخول يُحفظ على جوالك فقط: جلسة الدخول (كوكيز الجامعة)، ونسخة من مواديك ومهامك ودرجاتك وإشعاراتك لعرضها بدون نت، وملاحظاتك وعدّاداتك وحسابات المعدل. كل ذلك داخل مساحة التطبيق الخاصة ولا يُرسل لأي جهة."},
-            {"الاتصال بالإنترنت", "يتصل التطبيق بموقع جامعتك فقط (والعنوان الذي تختاره). لا يتصل بأي خادم آخر."},
+            {"ما يُحفظ على جوالك", "بعد الدخول يُحفظ على جوالك فقط: جلسة الدخول (كوكيز الجامعة)، ونسخة من مواديك ومهامك ودرجاتك وإشعاراتك لعرضها بدون نت، وملاحظاتك وعدّاداتك وحسابات المعدل وتفضيلاتك (المظهر واللغة). كل ذلك داخل مساحة التطبيق الخاصة ولا يُرسل لأي جهة."},
+            {"الاتصال بالإنترنت", "يتصل التطبيق بموقع جامعتك، وبموقعنا thamara.tech لفحص وجود تحديث فقط (يقرأ ملفاً عاماً صغيراً ولا يرسل أي معلومة عنك). لا يتصل بأي خادم آخر."},
             {"الإشعارات والتذكيرات", "تُجدول التذكيرات (قبل موعد التسليم بيوم وبساعتين) محلياً على جوالك، ويفحص التطبيق الإشعارات الجديدة دورياً من موقع جامعتك. يمكنك إيقافها من إعدادات النظام."},
             {"الأذونات", "الإنترنت (للاتصال بالجامعة)، الإشعارات (للتذكيرات)، والتشغيل بعد إعادة التشغيل (لإعادة جدولة التذكيرات)."},
             {"حذف بياناتك", "من «المزيد» ثم «تسجيل الخروج ومسح بيانات التطبيق» تُمسح كل البيانات المحفوظة والتذكيرات والكوكيز فوراً. وحذف التطبيق يمسح كل شيء أيضاً."},

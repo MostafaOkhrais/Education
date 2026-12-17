@@ -151,12 +151,12 @@ final class Moodle {
 
     /** يوضّح سبب الفشل بالعربي. */
     static String why(Exception e) {
-        if (e instanceof BadLogin) return e.getMessage();
-        if (e instanceof Expired) return "انتهت الجلسة، سجّل دخولك من جديد";
-        if (e instanceof UnknownHostException) return "ما قدرت أوصل لموقع الجامعة. تأكد من النت ومن عنوان الموقع";
-        if (e instanceof SocketTimeoutException) return "النت ضعيف والموقع ما رد. جرّب بعد شوي";
-        if (e instanceof SSLException) return "شهادة الأمان لموقع الجامعة غير صالحة، فمنعت الاتصال حمايةً لبياناتك";
-        return "تعذّر الاتصال: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+        if (e instanceof BadLogin) return L.t(e.getMessage());
+        if (e instanceof Expired) return L.t("انتهت الجلسة، سجّل دخولك من جديد");
+        if (e instanceof UnknownHostException) return L.t("ما قدرت أوصل لموقع الجامعة. تأكد من النت ومن عنوان الموقع");
+        if (e instanceof SocketTimeoutException) return L.t("النت ضعيف والموقع ما رد. جرّب بعد شوي");
+        if (e instanceof SSLException) return L.t("شهادة الأمان لموقع الجامعة غير صالحة، فمنعت الاتصال حمايةً لبياناتك");
+        return L.f("تعذّر الاتصال: {0}", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
     }
 
     /** تسجيل الدخول بحساب الجامعة العادي (بدون خدمة التطبيقات). */
@@ -194,7 +194,7 @@ final class Moodle {
             if (o.optBoolean("error")) {
                 String code = o.optJSONObject("exception") == null ? "" : o.optJSONObject("exception").optString("errorcode");
                 if (code.contains("login") || code.contains("sesskey")) throw new Expired();
-                throw new IOException("رفض الموقع الطلب (" + code + ")");
+                throw new IOException(L.f("رفض الموقع الطلب ({0})", code));
             }
             return o.get("data").toString();
         } catch (org.json.JSONException e) {
