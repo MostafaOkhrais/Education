@@ -351,7 +351,7 @@ public class MainActivity extends Activity {
     }
 
     View statusPill() {
-        TextView t = Ui.tv(this, "  " + (banner == null ? "" : "غير متصل · آخر نسخة محفوظة"), 12, Ui.TERRA_D, true);
+        TextView t = Ui.tv(this, "  " + (banner == null ? "" : banner), 12, Ui.TERRA_D, true);
         t.setBackground(Ui.rect(this, 0x1FE37850, 20));
         t.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
         return t;
@@ -497,7 +497,7 @@ public class MainActivity extends Activity {
         page.addView(stats, sp);
         if (banner != null) put(statusPill(), 12);
 
-        if (ev == null) { put(Ui.skeleton(this, 3), 22); return; }
+        if (ev == null) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 3), 22); return; }
 
         // الموعد الأقرب
         put(sectionTitle("الأقرب تسليماً", null), 24);
@@ -608,7 +608,7 @@ public class MainActivity extends Activity {
     void drawEvents() {
         pageTitle("المهام", "مرتبة حسب الأقرب، وتذكير قبل بيوم وبساعتين");
         JSONArray ev = cached("events", "events");
-        if (ev == null) { put(Ui.skeleton(this, 4), 18); return; }
+        if (ev == null) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 4), 18); return; }
         if (ev.length() == 0) { put(emptyState("ما في مهام قريبة", "كل شي تمام ✓"), 10); return; }
         Map<String, JSONArray> groups = new LinkedHashMap<>();
         for (String k : new String[]{"متأخرة", "اليوم", "غداً", "هذا الأسبوع", "لاحقاً"}) groups.put(k, new JSONArray());

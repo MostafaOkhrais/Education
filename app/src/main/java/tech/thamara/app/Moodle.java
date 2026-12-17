@@ -212,8 +212,7 @@ final class Moodle {
                         "{\"offset\":0,\"limit\":0,\"classification\":\"all\",\"sort\":\"fullname\",\"customfieldname\":\"\",\"customfieldvalue\":\"\"}");
                 break;
             case "events":
-                out = ajax("core_calendar_get_action_events_by_timesort",
-                        "{\"limitnum\":60,\"timesortfrom\":" + (now - 3600) + ",\"limittononsuspendedevents\":true}");
+                out = events(now);
                 break;
             case "notifs":
                 out = ajax("message_popup_get_popup_notifications",
@@ -233,6 +232,38 @@ final class Moodle {
         st.putLong("t_" + key, System.currentTimeMillis());
         st.put("jar", cookieHeader());
         return out;
+    }
+
+    private String events(long now) throws IOException {
+        String[] tries = {
+            "{\"limitnum\":60,\"timesortfrom\":" + (now - 3600) + ",\"limittononsuspendedevents\":true}",
+            "{\"timesortfrom\":" + (now - 3600) + ",\"limitnum\":50}",
+            "{\"timesortfrom\":" + (now - 3600) + "}"};
+        IOException last = null;
+        for (String a : tries) {
+            try {
+                String d = ajax("core_calendar_get_action_events_by_timesort", a);
+                if (d.startsWith("{")) return d;
+            } catch (Expired e) { throw e; } catch (IOException e) { last = e; }
+        }
+        try {
+            String d = ajax("core_calendar_get_calendar_upcoming_view", "{\"courseid\":1,\"categoryid\":0}");
+            JSONArray src = new JSONObject(d).optJSONArray("events");
+            JSONArray out = new JSONArray();
+            for (int i = 0; src != null && i < src.length(); i++) {
+                JSONObject e = src.getJSONObject(i);
+                JSONObject n = new JSONObject();
+                n.put("name", e.optString("name"));
+                n.put("timesort", e.optLong("timesort", e.optLong("timestart")));
+                n.put("url", e.optString("viewurl", e.optString("url")));
+                JSONObject c = e.optJSONObject("course");
+                if (c != null) n.put("course", c);
+                out.put(n);
+            }
+            return new JSONObject().put("events", out).toString();
+        } catch (Expired e) { throw e; } catch (Exception e) {
+            throw last != null ? last : new IOException("تعذّر جلب المهام");
+        }
     }
 
     private String grades() throws IOException {
