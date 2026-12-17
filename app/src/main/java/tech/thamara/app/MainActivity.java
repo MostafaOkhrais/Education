@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo_mark);
         top.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 92), Ui.dp(this, 92)));
-        TextView name = Ui.tv(this, "ثمرة", 38, Ui.CREAM, true);
+        TextView name = Ui.tv(this, "ثمرة طالب", 34, Ui.CREAM, true);
         name.setGravity(Gravity.CENTER);
         Ui.add(top, name, 10);
         TextView tag = Ui.tv(this, "مودل جامعتك، بنافذة أخف", 15, Ui.TERRA, false);

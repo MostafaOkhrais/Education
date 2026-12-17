@@ -21,7 +21,7 @@ final class Reminders {
     static void notify(Context c, int id, String title, String text) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26)
-            nm.createNotificationChannel(new NotificationChannel(CH, "ثمرة", NotificationManager.IMPORTANCE_HIGH));
+            nm.createNotificationChannel(new NotificationChannel(CH, "تذكيرات ثمرة طالب", NotificationManager.IMPORTANCE_HIGH));
         PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), flags());
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
