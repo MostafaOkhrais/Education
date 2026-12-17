@@ -42,12 +42,13 @@ public class ToolActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.theme(this);
         st = new Store(this);
         mode = getIntent().getStringExtra("tool");
         if (mode == null) mode = "about";
         root = Ui.col(this);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setBackgroundColor(Ui.CREAM);
+        root.setLayoutDirection(L.dir());
+        root.setBackgroundColor(Ui.BG);
         String title = "gpa".equals(mode) ? "حاسبة المعدل" : "countdown".equals(mode) ? "عدّاد الامتحانات"
                 : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "حول ثمرة";
         if ("about".equals(mode)) { buildAbout(); setContentView(root); return; }
@@ -55,9 +56,9 @@ public class ToolActivity extends Activity {
         LinearLayout bar = Ui.row(this);
         bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 6));
         FrameLayout back = new FrameLayout(this);
-        back.setBackground(Ui.ripple(this, Ui.WHITE, 0x33E37850, 22));
+        back.setBackground(Ui.ripple(this, Ui.CARD, 0x33E37850, 22));
         back.setElevation(Ui.dp(this, 2));
-        back.addView(Ui.icon(this, R.drawable.i_back, Ui.GREEN, 24), new FrameLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
+        back.addView(Ui.icon(this, R.drawable.i_back, Ui.ACCENT, 24), new FrameLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
         back.setOnClickListener(v -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
         TextView t = Ui.tv(this, title, 22, Ui.INK, true);
@@ -100,10 +101,10 @@ public class ToolActivity extends Activity {
         e.setTypeface(Ui.font(this, true));
         e.setTextSize(16);
         e.setTextColor(Ui.INK);
-        e.setHintTextColor(0xFF93A29A);
+        e.setHintTextColor(Ui.HINT);
         e.setGravity(Gravity.CENTER);
         e.setSingleLine(true);
-        e.setBackground(Ui.stroke(this, Ui.CREAM, Ui.LINE, 14, 1.5f));
+        e.setBackground(Ui.stroke(this, Ui.BG, Ui.LINE, 14, 1.5f));
         e.setMinHeight(Ui.dp(this, 48));
         e.setIncludeFontPadding(false);
         e.addTextChangedListener(live);
@@ -170,7 +171,7 @@ public class ToolActivity extends Activity {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        TextView n = Ui.tv(this, String.valueOf(rows.getChildCount() + 1), 14, Ui.GREEN, true);
+        TextView n = Ui.tv(this, String.valueOf(rows.getChildCount() + 1), 14, Ui.ACCENT, true);
         n.setGravity(Gravity.CENTER);
         n.setBackground(Ui.rect(this, Ui.SOFT_GREEN, 16));
         card.addView(n, new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32)));
@@ -228,7 +229,7 @@ public class ToolActivity extends Activity {
             e.setPadding(0, Ui.dp(this, 70), 0, 0);
             FrameLayout ring = new FrameLayout(this);
             ring.setBackground(Ui.rect(this, Ui.SOFT_GREEN, 44));
-            ring.addView(Ui.icon(this, R.drawable.i_timer, Ui.GREEN, 40), new FrameLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40), Gravity.CENTER));
+            ring.addView(Ui.icon(this, R.drawable.i_timer, Ui.ACCENT, 40), new FrameLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40), Gravity.CENTER));
             e.addView(ring, new LinearLayout.LayoutParams(Ui.dp(this, 88), Ui.dp(this, 88)));
             TextView t = Ui.tv(this, "ما أضفت أي امتحان", 18, Ui.INK, true);
             Ui.add(e, t, 16);
@@ -388,10 +389,10 @@ public class ToolActivity extends Activity {
         noteBox.setTextSize(16);
         noteBox.setLineSpacing(0, 1.4f);
         noteBox.setTextColor(Ui.INK);
-        noteBox.setHintTextColor(0xFF93A29A);
+        noteBox.setHintTextColor(Ui.HINT);
         noteBox.setGravity(Gravity.TOP | Gravity.START);
         noteBox.setMinLines(12);
-        noteBox.setBackground(Ui.rect(this, Ui.WHITE, 20));
+        noteBox.setBackground(Ui.rect(this, Ui.CARD, 20));
         noteBox.setElevation(Ui.dp(this, 2));
         int p = Ui.dp(this, 16);
         noteBox.setPadding(p, p, p, p);
@@ -447,7 +448,7 @@ public class ToolActivity extends Activity {
         c.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout f = new FrameLayout(this);
         f.setBackground(Ui.rect(this, Ui.SOFT_GREEN, 14));
-        f.addView(Ui.icon(this, ic, Ui.GREEN, 20), new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
+        f.addView(Ui.icon(this, ic, Ui.ACCENT, 20), new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20), Gravity.CENTER));
         c.addView(f, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
         LinearLayout t = Ui.col(this);
         t.addView(Ui.tv(this, kind, 11, Ui.TERRA_D, true));
@@ -544,7 +545,7 @@ public class ToolActivity extends Activity {
             c.setOrientation(LinearLayout.HORIZONTAL);
             FrameLayout f = new FrameLayout(this);
             f.setBackground(Ui.rect(this, Ui.SOFT_GREEN, 16));
-            f.addView(Ui.icon(this, (Integer) items[i][0], Ui.GREEN, 22), new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
+            f.addView(Ui.icon(this, (Integer) items[i][0], Ui.ACCENT, 22), new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
             c.addView(f, new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
             LinearLayout t = Ui.col(this);
             t.addView(Ui.tv(this, (String) items[i][1], 15, Ui.INK, true));
@@ -589,7 +590,7 @@ public class ToolActivity extends Activity {
             {"التغييرات والتواصل", "إذا تغيّرت هذه السياسة سننشر النسخة الجديدة في التطبيق وعلى thamara.tech. للتواصل: عبر موقعنا thamara.tech."}};
         for (int i = 0; i < sec.length; i++) {
             LinearLayout c = Ui.card(this);
-            c.addView(Ui.tv(this, sec[i][0], 15, Ui.GREEN, true));
+            c.addView(Ui.tv(this, sec[i][0], 15, Ui.ACCENT, true));
             TextView d = Ui.tv(this, sec[i][1], 14, Ui.INK, false);
             Ui.add(c, d, 6);
             Ui.add(body, c, i == 0 ? 4 : 10);

@@ -28,6 +28,7 @@ public class WebActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.theme(this);
         final Store st = new Store(this);
         Moodle mo = new Moodle(st);
         String url = getIntent().getStringExtra("url");
@@ -36,7 +37,7 @@ public class WebActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(L.dir());
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         root.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 3)));

@@ -28,10 +28,34 @@ import java.util.Locale;
 
 /** نظام تصميم ثمرة: ألوان، خطوط، بطاقات بظل، حركة، ومكوّنات مشتركة. */
 final class Ui {
-    static final int GREEN = 0xFF143326, GREEN2 = 0xFF1E4A38, INK = 0xFF0C1411, CREAM = 0xFFF7F5F0,
-            SAND = 0xFFECE7DA, TERRA = 0xFFE37850, TERRA_D = 0xFFC85A32, MUTED = 0xFF66776E,
-            WHITE = 0xFFFFFFFF, LINE = 0xFFE3DED0, OK = 0xFF2E8B57, WARN = 0xFFD99A2B, DANGER = 0xFFC8432F,
-            SOFT_GREEN = 0xFFDCE8E0;
+    static final int CREAM = 0xFFF7F5F0, TERRA = 0xFFE37850, TERRA_D = 0xFFC85A32, WHITE = 0xFFFFFFFF,
+            OK = 0xFF2E8B57, WARN = 0xFFD99A2B, DANGER = 0xFFC8432F;
+    // ألوان تتبدّل بين الفاتح والداكن (انظر theme)
+    static int GREEN = 0xFF143326, GREEN2 = 0xFF1E4A38, INK = 0xFF0C1411, BG = 0xFFF7F5F0, CARD = 0xFFFFFFFF,
+            SAND = 0xFFECE7DA, MUTED = 0xFF66776E, LINE = 0xFFE3DED0, SOFT_GREEN = 0xFFDCE8E0, ACCENT = 0xFF143326,
+            HINT = 0xFF93A29A;
+    static boolean dark;
+
+    /** يقرأ تفضيل المظهر واللغة ويضبط الألوان. استدعِه في بداية كل شاشة. */
+    static void theme(Activity a) {
+        L.init(a);
+        String m = a.getSharedPreferences("thamara", Context.MODE_PRIVATE).getString("theme", "auto");
+        boolean night = (a.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        dark = m.equals("dark") || (m.equals("auto") && night);
+        if (dark) {
+            GREEN = 0xFF1E5A43; GREEN2 = 0xFF286B50; INK = 0xFFF2EFE8; BG = 0xFF0C1411; CARD = 0xFF16231D;
+            SAND = 0xFF22312A; MUTED = 0xFF9FB0A7; LINE = 0xFF2B3B34; SOFT_GREEN = 0xFF1C3A2D; ACCENT = 0xFF7FD1A3; HINT = 0xFF6F8279;
+        } else {
+            GREEN = 0xFF143326; GREEN2 = 0xFF1E4A38; INK = 0xFF0C1411; BG = 0xFFF7F5F0; CARD = 0xFFFFFFFF;
+            SAND = 0xFFECE7DA; MUTED = 0xFF66776E; LINE = 0xFFE3DED0; SOFT_GREEN = 0xFFDCE8E0; ACCENT = 0xFF143326; HINT = 0xFF93A29A;
+        }
+        Window w = a.getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BG));
+        w.setStatusBarColor(0xFF143326);
+        w.setNavigationBarColor(dark ? 0xFF0C1411 : 0xFF143326);
+    }
+
     static final int[] PALETTE = {0xFF2F7D5B, 0xFFE37850, 0xFF3F6FA8, 0xFF8A5CA8, 0xFFC59A2B, 0xFF2A8C8C};
     static final int TEXT = InputType.TYPE_CLASS_TEXT;
     static final int PASS = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
@@ -52,9 +76,7 @@ final class Ui {
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    static Locale arLatin() {
-        return new Locale.Builder().setLanguage("ar").setUnicodeLocaleKeyword("nu", "latn").build();
-    }
+    static Locale arLatin() { return L.locale(); }
 
     static GradientDrawable rect(Context c, int fill, float r) {
         GradientDrawable g = new GradientDrawable();
@@ -70,12 +92,12 @@ final class Ui {
     }
 
     static RippleDrawable ripple(Context c, int fill, int rippleColor, float r) {
-        return new RippleDrawable(ColorStateList.valueOf(rippleColor), rect(c, fill, r), rect(c, WHITE, r));
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), rect(c, fill, r), rect(c, CARD, r));
     }
 
     static TextView tv(Context c, String s, float sp, int color, boolean b) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(L.t(s));
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setTypeface(font(c, b));
@@ -89,6 +111,7 @@ final class Ui {
         ImageView i = new ImageView(c);
         i.setImageResource(res);
         i.setColorFilter(tint);
+        if (!L.rtl && (res == R.drawable.i_chev || res == R.drawable.i_back)) i.setScaleX(-1);
         i.setLayoutParams(new LinearLayout.LayoutParams(dp(c, size), dp(c, size)));
         return i;
     }
@@ -109,7 +132,7 @@ final class Ui {
     /** بطاقة بيضاء بظل ناعم وتأثير ضغط. */
     static LinearLayout card(Context c) {
         LinearLayout l = col(c);
-        l.setBackground(ripple(c, WHITE, 0x1A143326, 20));
+        l.setBackground(ripple(c, CARD, 0x1A143326, 20));
         l.setElevation(dp(c, 2));
         int p = dp(c, 16);
         l.setPadding(p, p, p, p);
@@ -139,10 +162,10 @@ final class Ui {
     }
 
     static TextView button(Context c, String s, boolean primary) {
-        TextView t = tv(c, s, 16, primary ? WHITE : GREEN, true);
+        TextView t = tv(c, s, 16, primary ? WHITE : ACCENT, true);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(dp(c, 52));
-        t.setBackground(primary ? ripple(c, TERRA_D, 0x33FFFFFF, 16) : new RippleDrawable(ColorStateList.valueOf(0x22143326), stroke(c, 0, GREEN, 16, 1.5f), null));
+        t.setBackground(primary ? ripple(c, TERRA_D, 0x33FFFFFF, 16) : new RippleDrawable(ColorStateList.valueOf(0x22143326), stroke(c, 0, ACCENT, 16, 1.5f), null));
         int h = dp(c, 18);
         t.setPadding(h, 0, h, 0);
         t.setClickable(true);
@@ -217,21 +240,21 @@ final class Ui {
             super(c);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
-            setBackground(stroke(c, WHITE, LINE, 16, 1.5f));
+            setBackground(stroke(c, CARD, LINE, 16, 1.5f));
             setPadding(dp(c, 14), 0, dp(c, 14), 0);
             addView(icon(c, iconRes, MUTED, 20));
             e = new EditText(c);
             e.setBackground(null);
-            e.setHint(hint);
+            e.setHint(L.t(hint));
             e.setInputType(type);
             e.setTypeface(font(c, false));
             e.setTextSize(15);
             e.setTextColor(INK);
-            e.setHintTextColor(0xFF93A29A);
+            e.setHintTextColor(HINT);
             e.setSingleLine(type != MULTI);
             e.setMinHeight(dp(c, 52));
             e.setIncludeFontPadding(false);
-            e.setOnFocusChangeListener((v, f) -> setBackground(stroke(c, WHITE, f ? TERRA_D : LINE, 16, f ? 2f : 1.5f)));
+            e.setOnFocusChangeListener((v, f) -> setBackground(stroke(c, CARD, f ? TERRA_D : LINE, 16, f ? 2f : 1.5f)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
             lp.setMarginStart(dp(c, 10));
             addView(e, lp);
@@ -243,8 +266,8 @@ final class Ui {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout w = col(a);
-        w.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        GradientDrawable g = rect(a, CREAM, 28);
+        w.setLayoutDirection(L.dir());
+        GradientDrawable g = rect(a, BG, 28);
         g.setCornerRadii(new float[]{dp(a, 28), dp(a, 28), dp(a, 28), dp(a, 28), 0, 0, 0, 0});
         w.setBackground(g);
         int p = dp(a, 20);
@@ -292,10 +315,10 @@ final class Ui {
     // ---------- أوقات ----------
     static String rel(long ts) {
         long d = ts - System.currentTimeMillis() / 1000;
-        if (d < 0) return "انتهى";
-        if (d < 3600) return "بعد " + Math.max(1, d / 60) + " دقيقة";
-        if (d < 86400) return "بعد " + d / 3600 + " ساعة";
-        return "بعد " + d / 86400 + " يوم";
+        if (d < 0) return L.t("انتهى");
+        if (d < 3600) return L.f("بعد {0} دقيقة", Math.max(1, d / 60));
+        if (d < 86400) return L.f("بعد {0} ساعة", d / 3600);
+        return L.f("بعد {0} يوم", d / 86400);
     }
 
     static String fmt(long ts, String pattern) {

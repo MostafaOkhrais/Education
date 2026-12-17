@@ -21,7 +21,7 @@ final class Reminders {
     static void notify(Context c, int id, String title, String text) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26)
-            nm.createNotificationChannel(new NotificationChannel(CH, "تذكيرات جامعتي ـ ثمرة", NotificationManager.IMPORTANCE_HIGH));
+            nm.createNotificationChannel(new NotificationChannel(CH, L.t("تذكيرات جامعتي ـ ثمرة"), NotificationManager.IMPORTANCE_HIGH));
         PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), flags());
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
@@ -39,6 +39,7 @@ final class Reminders {
 
     static void schedule(Context c, String eventsJson) {
         Store st = new Store(c);
+        L.init(c);
         cancelAll(c);
         JSONArray codes = new JSONArray();
         try {
@@ -53,7 +54,7 @@ final class Reminders {
                     if (at <= now) continue;
                     int code = (name + due + k).hashCode();
                     Intent in = new Intent(c, AlarmReceiver.class).setAction("remind")
-                            .putExtra("t", k == 0 ? "تسليم بعد يوم" : "تسليم بعد ساعتين").putExtra("x", name).putExtra("id", code);
+                            .putExtra("t", L.t(k == 0 ? "تسليم بعد يوم" : "تسليم بعد ساعتين")).putExtra("x", name).putExtra("id", code);
                     set(c, at, code, in);
                     codes.put(code);
                 }

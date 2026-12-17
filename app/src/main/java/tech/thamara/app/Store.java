@@ -33,6 +33,7 @@ final class Store {
         } catch (Throwable ignored) { }
         deleteDir(ctx.getCacheDir());
         deleteDir(ctx.getFilesDir());
+        Widget.refresh(ctx);
     }
 
     private static void deleteDir(File d) {
