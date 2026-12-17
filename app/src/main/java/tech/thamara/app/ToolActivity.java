@@ -50,7 +50,7 @@ public class ToolActivity extends Activity {
         root.setLayoutDirection(L.dir());
         root.setBackgroundColor(Ui.BG);
         String title = "gpa".equals(mode) ? "حاسبة المعدل" : "countdown".equals(mode) ? "عدّاد الامتحانات"
-                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "حول ثمرة";
+                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "predict".equals(mode) ? "كم أحتاج؟" : "حول ثمرة";
         if ("about".equals(mode)) { buildAbout(); setContentView(root); return; }
 
         LinearLayout bar = Ui.row(this);
@@ -83,6 +83,7 @@ public class ToolActivity extends Activity {
             case "countdown": countdown(); break;
             case "notes": notes(); break;
             case "privacy": privacy(); break;
+            case "predict": predict(); break;
             default: search();
         }
         for (int i = 0; i < Math.min(body.getChildCount(), 8); i++) Ui.rise(body.getChildAt(i), i * 40);
@@ -96,7 +97,7 @@ public class ToolActivity extends Activity {
 
     EditText small(String hint) {
         EditText e = new EditText(this);
-        e.setHint(hint);
+        e.setHint(L.t(hint));
         e.setInputType(Ui.DEC);
         e.setTypeface(Ui.font(this, true));
         e.setTextSize(16);
@@ -198,6 +199,7 @@ public class ToolActivity extends Activity {
     }
 
     void calc() {
+        if (rows == null) return;
         if (semNum == null) return;
         double sum = 0, cr = 0;
         for (int i = 0; i < rows.getChildCount(); i++) {
@@ -567,6 +569,98 @@ public class ToolActivity extends Activity {
         TextView foot = Ui.tv(this, "thamara.tech · الإصدار 1.0", 12, Ui.MUTED, false);
         foot.setGravity(Gravity.CENTER);
         Ui.add(b, foot, 20);
+    }
+
+    // ================= كم أحتاج؟ =================
+    EditText pe, pcm, pfm, ptp, pg, pcr, pnc, ptg, pms;
+    TextView r1, r2;
+
+    final TextWatcher plive = new TextWatcher() {
+        public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+        public void onTextChanged(CharSequence s, int a, int b, int c) { }
+        public void afterTextChanged(Editable e) { pcalc(); }
+    };
+
+    EditText pf(LinearLayout row, String label, String hint, String def) {
+        LinearLayout c = Ui.col(this);
+        TextView l = Ui.tv(this, label, 12, Ui.MUTED, true);
+        c.addView(l);
+        EditText e = small(hint);
+        e.removeTextChangedListener(live);
+        e.addTextChangedListener(plive);
+        if (def != null) e.setText(def);
+        Ui.add(c, e, 6);
+        Ui.weight(row, c, 1, 8);
+        return e;
+    }
+
+    void predict() {
+        // 1) الدرجة المطلوبة في النهائي
+        LinearLayout a = Ui.card(this);
+        a.addView(Ui.tv(this, "كم أحتاج في النهائي؟", 16, Ui.INK, true));
+        TextView h1 = Ui.tv(this, "اكتب درجة أعمال الفصل ودرجة النهائي، وبنقلك كم لازم تجيب لتوصل للنسبة اللي تريدها.", 12, Ui.MUTED, false);
+        Ui.add(a, h1, 4);
+        LinearLayout ra = Ui.row(this);
+        pe = pf(ra, "درجة أعمالي", "مثلاً 38", null);
+        pcm = pf(ra, "من", "50", "50");
+        Ui.add(a, ra, 14);
+        LinearLayout rb = Ui.row(this);
+        pfm = pf(rb, "درجة النهائي", "50", "50");
+        ptp = pf(rb, "النسبة المطلوبة %", "60", "60");
+        Ui.add(a, rb, 10);
+        r1 = Ui.tv(this, "—", 15, Ui.INK, true);
+        r1.setBackground(Ui.rect(this, Ui.SOFT_GREEN, 14));
+        r1.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        Ui.add(a, r1, 14);
+        Ui.add(body, a, 4);
+
+        // 2) المعدل المطلوب هذا الفصل
+        LinearLayout b = Ui.card(this);
+        b.addView(Ui.tv(this, "كم لازم يكون معدل الفصل؟", 16, Ui.INK, true));
+        TextView h2 = Ui.tv(this, "لو بدك توصل لمعدل تراكمي معيّن، هذا المعدل اللي تحتاجه هالفصل.", 12, Ui.MUTED, false);
+        Ui.add(b, h2, 4);
+        LinearLayout rc = Ui.row(this);
+        pg = pf(rc, "معدلي الحالي", "3.2", null);
+        pcr = pf(rc, "ساعاتي المنجزة", "60", null);
+        Ui.add(b, rc, 14);
+        LinearLayout rd = Ui.row(this);
+        pnc = pf(rd, "ساعات هذا الفصل", "15", null);
+        ptg = pf(rd, "المعدل المطلوب", "3.5", null);
+        Ui.add(b, rd, 10);
+        LinearLayout re = Ui.row(this);
+        pms = pf(re, "أعلى معدل بمقياسك", "4", "4");
+        re.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        Ui.add(b, re, 10);
+        r2 = Ui.tv(this, "—", 15, Ui.INK, true);
+        r2.setBackground(Ui.rect(this, Ui.SOFT_GREEN, 14));
+        r2.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        Ui.add(b, r2, 14);
+        Ui.add(body, b, 12);
+        pcalc();
+    }
+
+    static String n1(double v) {
+        return Math.abs(v - Math.rint(v)) < 0.005 ? String.valueOf((long) Math.rint(v)) : String.format(Locale.US, "%.2f", v);
+    }
+
+    void pcalc() {
+        if (r1 == null || r2 == null || pe == null || ptg == null) return;
+        double e = num(pe), cm = num(pcm), fm = num(pfm), tp = num(ptp);
+        if (Double.isNaN(e) || Double.isNaN(cm) || Double.isNaN(fm) || Double.isNaN(tp) || cm + fm <= 0) r1.setText(L.t("اكتب الأرقام لتظهر النتيجة"));
+        else {
+            double need = tp / 100 * (cm + fm) - e;
+            if (need <= 0) r1.setText(L.t("ناجح من الآن، حتى لو جبت صفر بالنهائي 🎉"));
+            else if (need > fm) r1.setText(L.f("حتى لو جبت العلامة الكاملة، بتوصل {0} فقط من {1}", n1(e + fm), n1(cm + fm)));
+            else r1.setText(L.f("لازم تجيب {0} من {1} في النهائي ({2}%)", n1(need), n1(fm), n1(need / fm * 100)));
+        }
+        double g = num(pg), cr = num(pcr), nc = num(pnc), tg = num(ptg), ms = num(pms);
+        if (Double.isNaN(g) || Double.isNaN(cr) || Double.isNaN(nc) || Double.isNaN(tg) || nc <= 0) r2.setText(L.t("اكتب الأرقام لتظهر النتيجة"));
+        else {
+            double need = (tg * (cr + nc) - g * cr) / nc;
+            if (!Double.isNaN(ms) && need > ms + 0.0001) r2.setText(L.f("ما بيصير هالفصل: بتحتاج {0} وأعلى معدل عندك {1}. جرّب هدفاً أقرب أو وزّعه على فصلين", n1(need), n1(ms)));
+            else if (need <= 0) r2.setText(L.t("بتوصل هدفك من الآن 🎉"));
+            else r2.setText(L.f("لازم يكون معدل هالفصل {0} على الأقل", n1(need)));
+        }
     }
 
     void site() {
