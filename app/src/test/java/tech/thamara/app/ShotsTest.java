@@ -41,8 +41,8 @@ public class ShotsTest {
             cs.append(i > 0 ? "," : "").append("{\"id\":").append(i + 1).append(",\"fullname\":\"").append(names[i])
                     .append("\",\"shortname\":\"CS").append(100 + i).append("\",\"progress\":").append(prog[i]).append(",\"viewurl\":\"https://moodle.iugaza.edu.ps/course/view.php?id=").append(i + 1).append("\"}");
         st.put("c_courses", cs.append("]}").toString());
-        long[] due = {now + 3 * 3600 + 20 * 60, now + 20 * 3600, now + 30 * 3600, now + 4 * 86400, now + 9 * 86400, now - 3600};
-        String[] en = {"واجب الوحدة الثالثة", "اختبار قصير: المصفوفات", "تسليم مشروع قاعدة البيانات", "اختبار منتصف الفصل", "تقرير المختبر", "نشاط المناقشة"};
+        long[] due = {now + 3 * 3600 + 20 * 60, now + 20 * 3600, now + 30 * 3600, now + 4 * 86400, now + 9 * 86400, now - 3600, now - 3 * 86400, now - 8 * 86400};
+        String[] en = {"واجب الوحدة الثالثة", "اختبار قصير: المصفوفات", "تسليم مشروع قاعدة البيانات", "اختبار منتصف الفصل", "تقرير المختبر", "نشاط المناقشة", "واجب الوحدة الثانية", "تقرير المختبر الأول"};
         StringBuilder ev = new StringBuilder("{\"events\":[");
         for (int i = 0; i < en.length; i++)
             ev.append(i > 0 ? "," : "").append("{\"name\":\"").append(en[i]).append("\",\"timesort\":").append(due[i])
@@ -76,6 +76,7 @@ public class ShotsTest {
         seed(org.robolectric.RuntimeEnvironment.getApplication());
         MainActivity.skipNetwork = true;
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.taskView = 1; a.tab = 2; a.buildNav(); a.render(false); shot(a, "03b_tasks_late"); a.taskView = 0; a.tab = 0;
         String[] n = {"01_today", "02_courses", "03_tasks", "04_grades", "05_more"};
         for (int i = 0; i < 5; i++) { a.tab = i; a.buildNav(); a.render(false); shot(a, n[i]); }
     }

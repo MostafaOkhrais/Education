@@ -326,6 +326,18 @@ final class Ui {
         return L.f("بعد {0} يوم", d / 86400);
     }
 
+    static String ago(long ts) {
+        long d = System.currentTimeMillis() / 1000 - ts;
+        if (!L.rtl) {
+            if (d < 3600) return Math.max(1, d / 60) + " min late";
+            if (d < 86400) return d / 3600 + " hr late";
+            return d / 86400 + (d / 86400 == 1 ? " day late" : " days late");
+        }
+        if (d < 3600) return L.f("متأخر {0} دقيقة", Math.max(1, d / 60));
+        if (d < 86400) return L.f("متأخر {0} ساعة", d / 3600);
+        return L.f("متأخر {0} يوم", d / 86400);
+    }
+
     static String fmt(long ts, String pattern) {
         return new java.text.SimpleDateFormat(L.rtl ? pattern : pattern.replace("،", ","), arLatin()).format(new java.util.Date(ts * 1000));
     }

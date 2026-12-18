@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
     ImageView spinner;
     String banner;
     boolean loading;
-    int tab = 0, gen = 0;
+    int tab = 0, gen = 0, taskView = 0;
     String courseFilter = "";
     final Handler ui = new Handler(Looper.getMainLooper());
     final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -477,7 +477,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         page.addView(hero, hp);
 
-        JSONArray ev = cached("events", "events"), nt = cached("notifs", "notifications"), cs = cached("courses", "courses");
+        JSONArray ev = split(cached("events", "events"), false), nt = cached("notifs", "notifications"), cs = cached("courses", "courses");
+        final boolean evNull = cached("events", "events") == null;
+        int lateN = split(cached("events", "events"), true).length();
         int unread = 0;
         for (int i = 0; nt != null && i < nt.length(); i++) if (!nt.optJSONObject(i).optBoolean("read")) unread++;
 
@@ -485,7 +487,7 @@ public class MainActivity extends Activity {
         // شريط الأرقام فوق الهيرو
         LinearLayout stats = Ui.row(this);
         stats.setGravity(Gravity.CENTER);
-        String[][] sx = {{String.valueOf(cs == null ? 0 : cs.length()), "مواد"}, {String.valueOf(ev == null ? 0 : ev.length()), "مهام قادمة"}, {String.valueOf(unread), "إشعارات جديدة"}};
+        String[][] sx = {{String.valueOf(cs == null ? 0 : cs.length()), "مواد"}, {String.valueOf(ev.length()), "مهام قادمة"}, {String.valueOf(unread), "إشعارات جديدة"}};
         for (int i = 0; i < 3; i++) {
             LinearLayout c = Ui.card(this);
             c.setGravity(Gravity.CENTER);
@@ -505,7 +507,17 @@ public class MainActivity extends Activity {
         if (banner != null) put(statusPill(), 12);
         if (upd != null) put(updateCard(upd), 12);
 
-        if (ev == null) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 3), 22); return; }
+        if (evNull) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 3), 22); return; }
+
+        if (lateN > 0) {
+            LinearLayout w = Ui.card(this);
+            w.setOrientation(LinearLayout.HORIZONTAL);
+            w.setGravity(Gravity.CENTER_VERTICAL);
+            w.addView(Ui.tv(this, L.f("عندك {0} واجب فاتك تسليمه", lateN), 14, Ui.DANGER, true), new LinearLayout.LayoutParams(0, -2, 1));
+            w.addView(Ui.chip(this, L.t("عرض"), Ui.DANGER, (Ui.DANGER & 0x00FFFFFF) | 0x1F000000));
+            w.setOnClickListener(v -> { tab = 2; taskView = 1; buildNav(); render(false); });
+            put(w, 18);
+        }
 
         // الموعد الأقرب
         put(sectionTitle("الأقرب تسليماً", null), 24);
@@ -572,7 +584,8 @@ public class MainActivity extends Activity {
 
     View eventRow(final JSONObject e) {
         long ts = e.optLong("timesort");
-        int col = Ui.urgency(ts);
+        boolean isLate = ts < System.currentTimeMillis() / 1000;
+        int col = isLate ? Ui.DANGER : Ui.urgency(ts);
         LinearLayout c = Ui.card(this);
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
@@ -585,8 +598,10 @@ public class MainActivity extends Activity {
         if (co != null) { TextView s = Ui.tv(this, co.optString("fullname"), 12, Ui.MUTED, false); t.addView(s); Ui.margin(s, 0, 3, 0, 0); }
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(Ui.dp(this, 12)); tl.setMarginEnd(Ui.dp(this, 8));
+        TextView when = Ui.tv(this, Ui.fmt(ts, "EEE d MMM، h:mm a"), 11, Ui.MUTED, false);
+        t.addView(when); Ui.margin(when, 0, 3, 0, 0);
         c.addView(t, tl);
-        c.addView(Ui.chip(this, Ui.rel(ts), col, (col & 0x00FFFFFF) | 0x1F000000));
+        c.addView(Ui.chip(this, isLate ? Ui.ago(ts) : Ui.rel(ts), col, (col & 0x00FFFFFF) | 0x1F000000));
         c.setOnClickListener(x -> open(e.optString("url")));
         return c;
     }
@@ -612,20 +627,40 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    /** الواجبات القادمة فقط (موعدها لم يحن) أو الفائتة فقط، الفائتة الأحدث أولاً. */
+    JSONArray split(JSONArray ev, boolean late) {
+        JSONArray o = new JSONArray();
+        long now = System.currentTimeMillis() / 1000;
+        if (ev == null) return o;
+        if (late) { for (int i = ev.length() - 1; i >= 0; i--) if (ev.optJSONObject(i).optLong("timesort") < now) o.put(ev.optJSONObject(i)); }
+        else for (int i = 0; i < ev.length(); i++) if (ev.optJSONObject(i).optLong("timesort") >= now) o.put(ev.optJSONObject(i));
+        return o;
+    }
+
     // ---------- المهام ----------
     void drawEvents() {
         pageTitle("المهام", "مرتبة حسب الأقرب، وتذكير قبل بيوم وبساعتين");
-        JSONArray ev = cached("events", "events");
-        if (ev == null) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 4), 18); return; }
-        if (ev.length() == 0) { put(emptyState("ما في مهام قريبة", "كل شي تمام ✓"), 10); return; }
+        JSONArray all = cached("events", "events");
+        if (all == null) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 4), 18); return; }
+        final JSONArray open = split(all, false), late = split(all, true);
+        put(seg(new String[]{L.f("متاحة للتسليم ({0})", open.length()), L.f("فاتها التسليم ({0})", late.length())}, taskView,
+                i -> { taskView = i; render(false); }), 14);
+        if (taskView == 1) {
+            if (late.length() == 0) { put(emptyState("ما في واجبات فائتة", "ما فاتك شي في آخر 45 يوم ✓"), 10); return; }
+            put(Ui.tv(this, "واجبات انتهى موعدها ولسا ما انسلّمت. افتحها وشوف إذا بقي مجال للتسليم المتأخر.", 12, Ui.MUTED, false), 4);
+            for (int i = 0; i < late.length(); i++) put(eventRow(late.optJSONObject(i)), 10);
+            return;
+        }
+        JSONArray ev = open;
+        if (ev.length() == 0) { put(emptyState("ما في واجبات متاحة للتسليم", "كل شي تمام ✓"), 10); return; }
         Map<String, JSONArray> groups = new LinkedHashMap<>();
-        for (String k : new String[]{"متأخرة", "اليوم", "غداً", "هذا الأسبوع", "لاحقاً"}) groups.put(k, new JSONArray());
+        for (String k : new String[]{"اليوم", "غداً", "هذا الأسبوع", "لاحقاً"}) groups.put(k, new JSONArray());
         for (int i = 0; i < ev.length(); i++) groups.get(Ui.bucket(ev.optJSONObject(i).optLong("timesort"))).put(ev.optJSONObject(i));
         for (Map.Entry<String, JSONArray> g : groups.entrySet()) {
             if (g.getValue().length() == 0) continue;
             LinearLayout h = Ui.row(this);
-            boolean late = g.getKey().equals("متأخرة");
-            h.addView(Ui.tv(this, g.getKey(), 15, late ? Ui.DANGER : Ui.ACCENT, true));
+            boolean isLate = false;
+            h.addView(Ui.tv(this, g.getKey(), 15, isLate ? Ui.DANGER : Ui.ACCENT, true));
             h.addView(Ui.chip(this, String.valueOf(g.getValue().length()), Ui.MUTED, Ui.SAND));
             Ui.margin(h.getChildAt(1), 8, 0, 0, 0);
             put(h, 22);

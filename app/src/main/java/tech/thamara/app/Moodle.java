@@ -243,7 +243,7 @@ final class Moodle {
         for (String a : tries) {
             try {
                 String d = ajax("core_calendar_get_action_events_by_timesort", a);
-                if (d.startsWith("{")) return d;
+                if (d.startsWith("{")) return withOverdue(d, now);
             } catch (Expired e) { throw e; } catch (IOException e) { last = e; }
         }
         try {
@@ -264,6 +264,35 @@ final class Moodle {
         } catch (Expired e) { throw e; } catch (Exception e) {
             throw last != null ? last : new IOException("تعذّر جلب المهام");
         }
+    }
+
+    /** يضيف الواجبات الفائتة (آخر 45 يوم، غير المسلَّمة) إلى قائمة القادمة. فشلها غير قاتل. */
+    private String withOverdue(String upcoming, long now) throws IOException {
+        try {
+            String[] tries = {
+                "{\"timesortfrom\":" + (now - 45 * 86400L) + ",\"timesortto\":" + now + ",\"limitnum\":50,\"limittononsuspendedevents\":true}",
+                "{\"timesortfrom\":" + (now - 45 * 86400L) + ",\"timesortto\":" + now + ",\"limitnum\":50}"};
+            for (String a : tries) {
+                try {
+                    String d = ajax("core_calendar_get_action_events_by_timesort", a);
+                    if (!d.startsWith("{")) continue;
+                    JSONArray up = new JSONObject(upcoming).optJSONArray("events");
+                    JSONArray od = new JSONObject(d).optJSONArray("events");
+                    java.util.HashSet<String> seen = new java.util.HashSet<>();
+                    java.util.ArrayList<JSONObject> all = new java.util.ArrayList<>();
+                    for (JSONArray src : new JSONArray[]{up, od})
+                        for (int i = 0; src != null && i < src.length(); i++) {
+                            JSONObject e = src.getJSONObject(i);
+                            if (seen.add(e.optString("id", e.optString("name") + e.optLong("timesort")))) all.add(e);
+                        }
+                    java.util.Collections.sort(all, (x, y) -> Long.compare(x.optLong("timesort"), y.optLong("timesort")));
+                    JSONArray out = new JSONArray();
+                    for (JSONObject e : all) out.put(e);
+                    return new JSONObject().put("events", out).toString();
+                } catch (Expired e) { throw e; } catch (IOException e) { /* جرّب التالي */ }
+            }
+        } catch (Expired e) { throw e; } catch (Exception e) { /* نكتفي بالقادمة */ }
+        return upcoming;
     }
 
     /** محتوى مادة: أقسام وأنشطة (ملفات، واجبات، اختبارات...) من صفحة المادة نفسها. */
