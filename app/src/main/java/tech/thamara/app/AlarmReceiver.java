@@ -55,7 +55,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
     }
 
-    /** يقارن الحالة الحالية بآخر لقطة ويُنبّه على الجديد: مهام، درجات، مواد. أول مرة: يحفظ اللقطة فقط. */
+    // بقارن مع آخر نسخة محفوظة وبنبّه على الجديد (مهام ودرجات ومواد). أول مرة بس بيحفظ
     static void diff(Context c, Store st, Moodle m) {
         try {
             // المهام

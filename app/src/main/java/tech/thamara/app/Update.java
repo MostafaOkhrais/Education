@@ -9,7 +9,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** فحص تحديث التطبيق من موقعنا. لا يُرسل أي بيانات عن المستخدم، فقط يقرأ ملفاً عاماً صغيراً. */
+// بنفحص التحديث من موقعنا. ما بنبعت أي بيانات، بس بنقرا ملف صغير
 final class Update {
     static final String URL = "https://thamara.tech/app/version.json";
 
@@ -17,7 +17,7 @@ final class Update {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
     }
 
-    /** يفحص (مرة كل 12 ساعة كحد أقصى) ويحفظ النتيجة. يُستدعى من خيط خلفي. */
+    // بنفحص كل 12 ساعة مرة بالكتير، لازم من thread بالخلفية
     static void check(Context c, boolean force) {
         Store st = new Store(c);
         if (!force && System.currentTimeMillis() - st.getLong("upd_t") < 12 * 3600_000L) return;
@@ -38,7 +38,7 @@ final class Update {
         } catch (Exception ignored) { }
     }
 
-    /** معلومات تحديث متوفر أو null. */
+    // معلومات التحديث أو null
     static JSONObject available(Context c) {
         try {
             String s = new Store(c).get("upd");

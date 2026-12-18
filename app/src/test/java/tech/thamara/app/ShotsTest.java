@@ -20,7 +20,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.time.Duration;
 
-/** يرسم الشاشات إلى صور PNG للمراجعة البصرية للتصميم (بيانات تجريبية وهمية). */
+// بيرسم الشاشات صور PNG عشان نراجع التصميم (بيانات تجريبية)
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 34, qualifiers = "ar-w360dp-h780dp-xxhdpi")
@@ -157,7 +157,7 @@ public class ShotsTest {
         Widget.refresh(c);
     }
 
-    /** مساعد لتعبئة بيانات تجريبية في الحاسبة والبحث. */
+    // بيانات تجريبية للحاسبة والبحث
     static final class LinearLayoutHelper {
         static void fillGpa(ToolActivity a) {
             double[][] v = {{3, 88}, {3, 72}, {4, 91}};

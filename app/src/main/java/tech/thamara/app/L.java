@@ -5,7 +5,7 @@ import android.content.Context;
 import java.util.HashMap;
 import java.util.Locale;
 
-/** اللغة: عربي (افتراضي) أو إنجليزي. النصوص مكتوبة بالعربي في الكود وتُترجم من القاموس En. */
+// اللغة: عربي (الأساس) أو إنجليزي. النصوص بالعربي وبنترجمها من En
 final class L {
     static boolean rtl = true;
     static String lang = "ar";
@@ -24,7 +24,7 @@ final class L {
         return rtl ? new Locale.Builder().setLanguage("ar").setUnicodeLocaleKeyword("nu", "latn").build() : Locale.ENGLISH;
     }
 
-    /** يترجم نصاً عربياً حرفياً إذا كانت اللغة إنجليزية؛ وإلا يرجعه كما هو. */
+    // بترجم النص لو اللغة إنجليزي وإلا بيرجعه زي ما هو
     static String t(String ar) {
         if (rtl || ar == null) return ar;
         if (map == null) {
@@ -35,13 +35,13 @@ final class L {
         return e == null ? ar : e;
     }
 
-    /** قالب فيه {0} {1}: يترجم القالب ثم يعوّض القيم. */
+    // قالب فيه {0} {1}: بنترجمه وبعدين بنحط القيم
     static String f(String ar, Object... a) {
         String s = t(ar);
         for (int i = 0; i < a.length; i++) s = s.replace("{" + i + "}", String.valueOf(a[i]));
         return s;
     }
 
-    /** تفضيل المستخدم المحفوظ: auto | ar | en. */
+    // اللغة المحفوظة: auto | ar | en
     static String pref(Context c) { return c.getSharedPreferences("thamara", Context.MODE_PRIVATE).getString("lang", "auto"); }
 }

@@ -43,7 +43,7 @@ android {
             includeAndroidResources = true
             all {
                 systemProperty 'robolectric.offline', 'true'
-                systemProperty 'robolectric.dependency.dir', System.getProperty('robolectric.dir', '/tmp/claude-0/s/369732974808/scratchpad/rdeps')
+                systemProperty 'robolectric.dependency.dir', System.getProperty('robolectric.dir', "${rootDir}/.robolectric-deps")
                 systemProperty 'shots.dir', System.getProperty('shots.dir', 'build/shots')
             }
         }

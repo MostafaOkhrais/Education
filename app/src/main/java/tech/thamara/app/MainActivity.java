@@ -30,7 +30,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    /** جامعات تأكّد وجود صفحة دخول مودل فيها. المعلَّمة «غير مؤكد» خلف حماية Cloudflare. */
+    // الجامعات اللي تأكدنا إن إلها صفحة دخول مودل. اللي عليها «غير مؤكد» ورا Cloudflare
     static final String[][] UNIS = {
             {"الجامعة الإسلامية - غزة", "https://moodle.iugaza.edu.ps"},
             {"جامعة الأزهر - غزة", "https://moodle.alazhar.edu.ps"},
@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     static final String[] TABS = {"اليوم", "موادي", "المهام", "الدرجات", "المزيد"};
     static final int[] TAB_ICONS = {R.drawable.i_home, R.drawable.i_book, R.drawable.i_tasks, R.drawable.i_chart, R.drawable.i_grid};
 
-    static boolean skipNetwork; // للاختبارات البصرية فقط
+    static boolean skipNetwork; // للاختبار بس
     Store st;
     Moodle mo;
     LinearLayout page, nav;
@@ -71,9 +71,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() { io.shutdownNow(); super.onDestroy(); }
 
-    // =====================================================================
     // شاشة الدخول
-    // =====================================================================
     String chosenBase;
 
     void showLogin(String msg) {
@@ -89,7 +87,7 @@ public class MainActivity extends Activity {
         sv.addView(col, new FrameLayout.LayoutParams(-1, -1));
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
 
-        // الجزء العلوي: الشعار والهوية
+        // فوق: اللوقو
         LinearLayout top = Ui.col(this);
         top.setGravity(Gravity.CENTER);
         top.setPadding(Ui.dp(this, 24), Ui.dp(this, 56), Ui.dp(this, 24), Ui.dp(this, 28));
@@ -114,7 +112,7 @@ public class MainActivity extends Activity {
         Ui.add(top, chips, 18);
         col.addView(top, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        // الجزء السفلي: ورقة الدخول
+        // تحت: الدخول
         LinearLayout sheet = Ui.col(this);
         GradientDrawable g = Ui.rect(this, Ui.BG, 32);
         float r = Ui.dp(this, 32);
@@ -238,9 +236,7 @@ public class MainActivity extends Activity {
         dlg[0].show();
     }
 
-    // =====================================================================
     // الشاشة الرئيسية
-    // =====================================================================
     void showMain() {
         if (st.get("acct") == null) st.register();
         io.execute(() -> { Update.check(this, false); });
@@ -341,9 +337,7 @@ public class MainActivity extends Activity {
         else spinner.setRotation(0);
     }
 
-    // =====================================================================
     // مكوّنات الصفحات
-    // =====================================================================
     void put(View v, int top) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(Ui.dp(this, 16), Ui.dp(this, top), Ui.dp(this, 16), 0);
@@ -422,9 +416,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < Math.min(page.getChildCount(), 9); i++) Ui.rise(page.getChildAt(i), i * 45);
     }
 
-    // =====================================================================
     // الرسم
-    // =====================================================================
     void draw() {
         page.removeAllViews();
         spinner = null;
@@ -453,7 +445,7 @@ public class MainActivity extends Activity {
         return L.t(h < 12 ? "صباح الخير" : h < 18 ? "مساء الخير" : "مساء النور");
     }
 
-    // ---------- اليوم ----------
+    // اليوم
     void drawToday() {
         FrameLayout hero = new FrameLayout(this);
         float r = Ui.dp(this, 32);
@@ -490,7 +482,7 @@ public class MainActivity extends Activity {
         for (int i = 0; nt != null && i < nt.length(); i++) if (!nt.optJSONObject(i).optBoolean("read")) unread++;
 
         final JSONObject upd = Update.available(this);
-        // شريط الأرقام فوق الهيرو
+        // الأرقام فوق
         LinearLayout stats = Ui.row(this);
         stats.setGravity(Gravity.CENTER);
         String[][] sx = {{String.valueOf(cs == null ? 0 : cs.length()), "مواد"}, {String.valueOf(ev.length()), "مهام قادمة"}, {String.valueOf(unread), "إشعارات جديدة"}};
@@ -633,7 +625,7 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    /** الواجبات القادمة فقط (موعدها لم يحن) أو الفائتة فقط، الفائتة الأحدث أولاً. */
+    // إما القادمة بس أو الفايتة بس (الفايتة الأحدث أول)
     JSONArray split(JSONArray ev, boolean late) {
         JSONArray o = new JSONArray();
         long now = System.currentTimeMillis() / 1000;
@@ -662,7 +654,7 @@ public class MainActivity extends Activity {
         android.widget.Toast.makeText(this, L.t("تمام، رح أذكّرك"), android.widget.Toast.LENGTH_SHORT).show();
     }
 
-    /** نافذة المهمة: فتح، تسليم من الجوال، تم، وتذكير مخصّص. */
+    // نافذة المهمة: فتح، تسليم، تم، تذكير
     void taskSheet(final JSONObject e) {
         final String key = Store.evKey(e);
         final boolean done = st.isDone(key);
@@ -716,7 +708,7 @@ public class MainActivity extends Activity {
         d[0].show();
     }
 
-    // ---------- المهام ----------
+    // المهام
     void drawEvents() {
         pageTitle("المهام", "مرتبة حسب الأقرب، وتذكير قبل بيوم وبساعتين");
         JSONArray all = cached("events", "events");
@@ -752,7 +744,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------- المواد ----------
+    // المواد
     void drawCourses() {
         JSONArray cs = cached("courses", "courses");
         pageTitle("موادي", cs == null ? null : L.f("{0} مادة هذا الفصل", cs.length()));
@@ -813,7 +805,7 @@ public class MainActivity extends Activity {
         if (n == 0) h.addView(emptyState("ما لقيت مواد", courseFilter.isEmpty() ? null : "جرّب كلمة ثانية"));
     }
 
-    // ---------- الدرجات ----------
+    // الدرجات
     void drawGrades() {
         JSONArray g = cached("grades", null);
         pageTitle("الدرجات", g == null ? null : L.f("{0} مادة", g.length()));
@@ -871,7 +863,7 @@ public class MainActivity extends Activity {
 
     interface Seg { void on(int i); }
 
-    /** شريط خيارات (segmented). */
+    // شريط خيارات
     View seg(String[] labels, int sel, final Seg p) {
         final LinearLayout r = Ui.row(this);
         r.setBackground(Ui.rect(this, Ui.SAND, 14));
@@ -914,7 +906,7 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    // ---------- المزيد ----------
+    // المزيد
     void drawMore() {
         FrameLayout hero = new FrameLayout(this);
         float r = Ui.dp(this, 32);

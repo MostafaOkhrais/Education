@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** يعيد جدولة التذكيرات بعد إعادة تشغيل الجوال، من النسخة المحفوظة (بدون نت). */
+// بعيد جدولة التذكيرات بعد ما الجوال يشتغل من جديد
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {

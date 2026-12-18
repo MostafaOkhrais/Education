@@ -14,7 +14,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 
-/** ودجت الشاشة الرئيسية: أقرب 3 مواعيد من النسخة المحفوظة (لا يتصل بالإنترنت بنفسه). */
+// ودجت: أقرب 3 مواعيد من النسخة المحفوظة (بدون نت)
 public class Widget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }

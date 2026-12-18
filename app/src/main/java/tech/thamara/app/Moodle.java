@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 
 import javax.net.ssl.SSLException;
 
-/** اتصال مباشر بموقع مودل الجامعة بدون أي خادم وسيط. */
+// الاتصال بمودل الجامعة مباشرة، مفيش سيرفر بالنص
 final class Moodle {
     static final class Expired extends IOException { Expired() { super("انتهت الجلسة"); } }
     static final class BadLogin extends IOException { BadLogin(String m) { super(m); } }
@@ -71,7 +71,7 @@ final class Moodle {
         st.put("jar", cookieHeader());
     }
 
-    /** طلب HTTP مع إعادة المحاولة عند ضعف النت. */
+    // طلب http وبعيد المحاولة لو النت ضعيف
     Res req(String method, String url, String body, String ctype) throws IOException {
         IOException last = null;
         for (int a = 0; a < 3; a++) {
@@ -149,7 +149,7 @@ final class Moodle {
         try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; }
     }
 
-    /** يوضّح سبب الفشل بالعربي. */
+    // رسالة الخطأ بالعربي
     static String why(Exception e) {
         if (e instanceof BadLogin) return L.t(e.getMessage());
         if (e instanceof Expired) return L.t("انتهت الجلسة، سجّل دخولك من جديد");
@@ -159,7 +159,7 @@ final class Moodle {
         return L.f("تعذّر الاتصال: {0}", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
     }
 
-    /** تسجيل الدخول بحساب الجامعة العادي (بدون خدمة التطبيقات). */
+    // تسجيل دخول عادي بحساب الجامعة
     void login(String site, String user, String pass) throws IOException {
         base = site;
         jar.clear();
@@ -202,7 +202,7 @@ final class Moodle {
         }
     }
 
-    /** يجلب نوع بيانات ويحفظ نسخة للعمل بدون نت. */
+    // بجيب البيانات وبحفظ نسخة عشان تشتغل بدون نت
     String fetch(String key) throws IOException {
         String out;
         long now = System.currentTimeMillis() / 1000;
@@ -266,7 +266,7 @@ final class Moodle {
         }
     }
 
-    /** يضيف الواجبات الفائتة (آخر 45 يوم، غير المسلَّمة) إلى قائمة القادمة. فشلها غير قاتل. */
+    // بضيف الواجبات الفايتة (آخر 45 يوم ولسا مش مسلّمة) ولو فشلت عادي
     private String withOverdue(String upcoming, long now) throws IOException {
         try {
             String[] tries = {
@@ -295,7 +295,7 @@ final class Moodle {
         return upcoming;
     }
 
-    /** درجات مادة بالتفصيل (كل واجب واختبار) من تقرير المستخدم. */
+    // درجات المادة بالتفصيل من صفحة تقرير الطالب
     String courseGrades(String id) throws IOException {
         Res r = req("GET", base + "/grade/report/user/index.php?id=" + enc(id), null, null);
         if (!r.body.contains("logout.php")) throw new Expired();
@@ -310,7 +310,7 @@ final class Moodle {
         return m.find() ? strip(m.group(1)) : null;
     }
 
-    /** يحلّل جدول التقرير إلى [{n,g,r,p,cat}]. */
+    // بقرا جدول التقرير: [{n,g,r,p,cat}]
     static String parseGradeItems(String html) {
         JSONArray out = new JSONArray();
         try {
@@ -331,7 +331,7 @@ final class Moodle {
         return out.toString();
     }
 
-    /** محتوى مادة: أقسام وأنشطة (ملفات، واجبات، اختبارات...) من صفحة المادة نفسها. */
+    // محتوى المادة (أقسام وملفات وواجبات) من صفحتها
     String course(String id) throws IOException {
         Res r = req("GET", base + "/course/view.php?id=" + enc(id), null, null);
         if (!r.body.contains("logout.php")) throw new Expired();
@@ -349,7 +349,7 @@ final class Moodle {
         return t.replaceAll("\\s+", " ").trim();
     }
 
-    /** يحلّل صفحة المادة (موودل 3.x و4.x) إلى {sections:[{name,items:[{type,name,url}]}]}. */
+    // بقرا صفحة المادة (مودل 3 و 4): {sections:[{name,items:[{type,name,url}]}]}
     static String parseCourse(String html, String base) {
         JSONArray secs = new JSONArray();
         try {

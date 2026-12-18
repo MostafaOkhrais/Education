@@ -20,7 +20,7 @@ import android.widget.Toast;
 
 import java.util.Map;
 
-/** يفتح صفحات الجامعة (الاختبارات والواجبات) داخل التطبيق بنفس الجلسة، فالإجابات تُسجَّل على موقع الجامعة مباشرة. */
+// بفتح صفحات الجامعة جوا التطبيق بنفس الجلسة، فالإجابات بتتسجل عالموقع مباشرة
 public class WebActivity extends Activity {
     WebView web;
     ProgressBar bar;
@@ -67,7 +67,7 @@ public class WebActivity extends Activity {
         });
         web.setWebChromeClient(new android.webkit.WebChromeClient() {
             @Override public void onProgressChanged(WebView v, int p) { bar.setProgress(p); }
-            // رفع ملف (تسليم واجب) من ملفات الجوال
+            // رفع ملف للتسليم
             @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams fp) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
@@ -75,7 +75,7 @@ public class WebActivity extends Activity {
                 return true;
             }
         });
-        // التنزيل عبر مدير التنزيلات: يكمّل من المكان اللي وقف فيه ويعيد المحاولة تلقائياً
+        // التنزيل بمدير التنزيلات
         web.setDownloadListener((u, ua, cd, mime, len) -> {
             try {
                 DownloadManager.Request r = new DownloadManager.Request(Uri.parse(u));

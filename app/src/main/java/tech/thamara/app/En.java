@@ -1,6 +1,6 @@
 package tech.thamara.app;
 
-/** ترجمة النصوص إلى الإنجليزية (المفتاح: النص العربي كما في الكود). */
+// ترجمة للإنجليزي (المفتاح هو النص العربي نفسه)
 final class En {
     static final String[][] PAIRS = {
         {"كلية فلسطين التقنية - دير البلح", "Palestine Technical College - Deir al-Balah"},

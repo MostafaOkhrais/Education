@@ -12,7 +12,7 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** تذكيرات محلية قبل التسليم بيوم وبساعتين، وفحص دوري للإشعارات. */
+// تذكيرات قبل التسليم + فحص دوري للإشعارات
 final class Reminders {
     static final String CH = "thamara";
 
@@ -22,7 +22,7 @@ final class Reminders {
 
     static String lead(int min) { return min >= 4320 ? "تسليم بعد 3 أيام" : min >= 1440 ? "تسليم بعد يوم" : min >= 120 ? "تسليم بعد ساعتين" : "تسليم بعد نص ساعة"; }
 
-    /** أوقات التذكير المختارة (بالدقائق قبل الموعد). */
+    // أوقات التذكير (بالدقائق قبل الموعد)
     static int[] leads(Store st) {
         String s = st.get("rem") == null ? "1440,120" : st.get("rem");
         java.util.ArrayList<Integer> l = new java.util.ArrayList<>();

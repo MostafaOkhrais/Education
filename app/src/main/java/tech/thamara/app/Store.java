@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** تخزين محلي فقط. كلمة المرور لا تُحفظ أبداً. */
+// تخزين على الجوال بس. الباسورد ما بنحفظه أبداً
 final class Store {
     final Context ctx;
     final SharedPreferences p;
@@ -30,7 +30,7 @@ final class Store {
     void putLong(String k, long v) { p.edit().putLong(k, v).apply(); }
     boolean loggedIn() { return get("sesskey") != null && get("base") != null; }
 
-    // ---------- حسابات متعددة: كل حساب لقطة محلية منفصلة، والإعدادات العامة مشتركة ----------
+    // حسابات متعددة: كل حساب لقطة محلية منفصلة، والإعدادات العامة مشتركة
     static final Set<String> GLOBAL = new HashSet<>(Arrays.asList("lang", "theme", "notify_new", "upd", "upd_t", "rem"));
 
     SharedPreferences ap() { return ctx.getSharedPreferences("thamara_accts", Context.MODE_PRIVATE); }
@@ -39,7 +39,7 @@ final class Store {
         try { return new JSONArray(ap().getString("list", "[]")); } catch (Exception e) { return new JSONArray(); }
     }
 
-    /** بعد تسجيل الدخول: يسجّل الحساب الحالي في القائمة. */
+    // بعد الدخول بنسجل الحساب بالقائمة
     void register() {
         try {
             String id = get("base") + "|" + getLong("uid");
@@ -74,7 +74,7 @@ final class Store {
         Widget.refresh(ctx);
     }
 
-    /** يبدّل إلى حساب محفوظ. */
+    // تبديل لحساب تاني
     void switchTo(String id) {
         if (id.equals(get("acct"))) return;
         saveCurrent();
@@ -98,10 +98,10 @@ final class Store {
         Widget.refresh(ctx);
     }
 
-    /** يجهّز إضافة حساب جديد: يحفظ الحالي ويفرّغ الجلسة. */
+    // إضافة حساب جديد: بنحفظ الحالي ونفضّي الجلسة
     void beginAdd() { saveCurrent(); clearAccount(); }
 
-    /** تسجيل الخروج من الحساب الحالي فقط. يرجع true إذا انتقلنا لحساب ثاني. */
+    // خروج من الحساب الحالي بس، بيرجع true لو في حساب تاني انتقلنا إله
     boolean removeCurrent() {
         String id = get("acct");
         try {
@@ -114,7 +114,7 @@ final class Store {
         return false;
     }
 
-    // ---------- المهام المنجزة ----------
+    // المهام المنجزة
     static String evKey(JSONObject e) { return e.optString("id", e.optString("name") + e.optLong("timesort")); }
 
     private Set<String> doneSet() {
@@ -133,7 +133,7 @@ final class Store {
         put("done", a.toString());
     }
 
-    /** تسجيل الخروج: مسح كل شيء من الجوال (كل الحسابات). */
+    // خروج ومسح كل شي من الجوال (كل الحسابات)
     void wipe() {
         ap().edit().clear().commit();
         Reminders.cancelAll(ctx);

@@ -31,7 +31,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
-/** أدوات ثمرة: حاسبة المعدل، عدّاد الامتحانات، الملاحظات، البحث بدون نت، حول. */
+// الأدوات: حاسبة المعدل، عداد الامتحانات، ملاحظات، بحث، حول
 public class ToolActivity extends Activity {
     Store st;
     LinearLayout body, root;
@@ -92,7 +92,7 @@ public class ToolActivity extends Activity {
         for (int i = 0; i < Math.min(body.getChildCount(), 8); i++) Ui.rise(body.getChildAt(i), i * 40);
     }
 
-    // ================= حاسبة المعدل =================
+    // حاسبة المعدل
     LinearLayout rows;
     EditText prevGpa, prevCr;
     TextView semNum, semLbl, cumNum, cumLbl;
@@ -145,7 +145,7 @@ public class ToolActivity extends Activity {
         Ui.add(body, c, 14);
         body.setPadding(body.getPaddingLeft(), body.getPaddingTop(), body.getPaddingRight(), Ui.dp(this, 16));
 
-        // بطاقة النتيجة الثابتة
+        // بطاقة النتيجة
         LinearLayout res = Ui.row(this);
         GradientDrawable g = Ui.rect(this, Ui.GREEN, 28);
         float r2 = Ui.dp(this, 28);
@@ -220,7 +220,7 @@ public class ToolActivity extends Activity {
         } else { cumNum.setText("—"); cumLbl.setText(L.t("المعدل التراكمي")); }
     }
 
-    // ================= عدّاد الامتحانات =================
+    // عدّاد الامتحانات
     void countdown() {
         body.removeAllViews();
         footer.removeAllViews();
@@ -333,7 +333,7 @@ public class ToolActivity extends Activity {
         st.put(k, n.toString());
     }
 
-    // ================= الملاحظات =================
+    // الملاحظات
     EditText noteBox;
     String noteKey;
     TextView saved;
@@ -422,7 +422,7 @@ public class ToolActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(saveNow); saveNow.run(); }
 
-    // ================= البحث =================
+    // البحث
     void search() {
         final Ui.Field q = new Ui.Field(this, R.drawable.i_search, "ابحث في موادك وملفاتها ومهامك وإشعاراتك وملاحظاتك", Ui.TEXT);
         Ui.add(body, q, 8);
@@ -554,7 +554,7 @@ public class ToolActivity extends Activity {
         return n;
     }
 
-    // ================= حول =================
+    // حول
     void buildAbout() {
         FrameLayout hero = new FrameLayout(this);
         float r = Ui.dp(this, 32);
@@ -626,7 +626,7 @@ public class ToolActivity extends Activity {
         Ui.add(b, foot, 20);
     }
 
-    // ================= كم أحتاج؟ =================
+    // كم أحتاج؟
     EditText pe, pcm, pfm, ptp, pg, pcr, pnc, ptg, pms;
     TextView r1, r2;
 
@@ -718,7 +718,7 @@ public class ToolActivity extends Activity {
         }
     }
 
-    // ================= محتوى المادة =================
+    // محتوى المادة
     LinearLayout courseBody;
     boolean courseHas;
 
@@ -743,7 +743,7 @@ public class ToolActivity extends Activity {
         }).start();
     }
 
-    // ================= درجات المادة بالتفصيل =================
+    // درجات المادة بالتفصيل
     void cgrades() {
         final String id = getIntent().getStringExtra("course");
         courseBody = Ui.col(this);
@@ -794,7 +794,7 @@ public class ToolActivity extends Activity {
         } catch (Exception e) { courseBody.addView(msgCard(null)); }
     }
 
-    // ================= ما وصلني تذكير؟ =================
+    // ما وصلني تذكير؟
     void bg() {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.tv(this, "بعض أنواع الجوالات (شاومي، هواوي، أوبو، سامسونج…) بتوقف التطبيقات في الخلفية لتوفير البطارية، وهيك التذكيرات ما بتوصل. جرّب هالخطوات:", 14, Ui.INK, false));
@@ -890,7 +890,7 @@ public class ToolActivity extends Activity {
         catch (Exception e) { android.widget.Toast.makeText(this, "thamara.tech", android.widget.Toast.LENGTH_LONG).show(); }
     }
 
-    // ================= سياسة الخصوصية =================
+    // سياسة الخصوصية
     void privacy() {
         String[][] sec = {
             {"آخر تحديث", "ديسمبر 2026. هذه السياسة تخص تطبيق «ثمرة» من ثمرة (thamara.tech)."},

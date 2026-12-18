@@ -27,7 +27,7 @@ import android.widget.TextView;
 import java.util.Calendar;
 import java.util.Locale;
 
-/** نظام تصميم ثمرة: ألوان، خطوط، بطاقات بظل، حركة، ومكوّنات مشتركة. */
+// ألوان وبطاقات وأشياء مشتركة للتصميم
 final class Ui {
     static final int CREAM = 0xFFF7F5F0, TERRA = 0xFFE37850, TERRA_D = 0xFFC85A32, WHITE = 0xFFFFFFFF,
             OK = 0xFF2E8B57, WARN = 0xFFD99A2B, DANGER = 0xFFC8432F;
@@ -37,7 +37,7 @@ final class Ui {
             HINT = 0xFF93A29A;
     static boolean dark;
 
-    /** يقرأ تفضيل المظهر واللغة ويضبط الألوان. استدعِه في بداية كل شاشة. */
+    // بضبط الألوان واللغة، نناديها أول كل شاشة
     static void theme(Activity a) {
         L.init(a);
         String m = a.getSharedPreferences("thamara", Context.MODE_PRIVATE).getString("theme", "auto");
@@ -130,7 +130,7 @@ final class Ui {
         return l;
     }
 
-    /** بطاقة بيضاء بظل ناعم وتأثير ضغط. */
+    // بطاقة بظل خفيف
     static LinearLayout card(Context c) {
         LinearLayout l = col(c);
         l.setBackground(ripple(c, CARD, 0x1A143326, 20));
@@ -180,7 +180,7 @@ final class Ui {
         return t;
     }
 
-    /** دائرة بحرف أول بلون ثابت من الاسم. */
+    // دايرة فيها أول حرف من الاسم
     static TextView badge(Context c, String name, float size) {
         int col = PALETTE[Math.abs(name.hashCode()) % PALETTE.length];
         String l = name.trim().isEmpty() ? "ث" : name.trim().substring(0, name.trim().offsetByCodePoints(0, 1));
@@ -198,7 +198,7 @@ final class Ui {
                 .setInterpolator(new DecelerateInterpolator(1.6f)).start();
     }
 
-    /** شريط تقدم بحواف دائرية. */
+    // شريط تقدم
     static final class Bar extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
@@ -219,7 +219,7 @@ final class Ui {
         boolean isRtl() { return getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
     }
 
-    /** زخرفة من دوائر الشعار للخلفيات الخضراء. */
+    // دوايِر ديكور للخلفية الخضرا
     static final class Deco extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Deco(Context c) { super(c); }
@@ -234,7 +234,7 @@ final class Ui {
         }
     }
 
-    /** حقل إدخال بأيقونة وإطار يتلوّن عند التركيز. */
+    // حقل إدخال بأيقونة
     static final class Field extends LinearLayout {
         final EditText e;
         Field(Context c, int iconRes, String hint, int type) {
@@ -262,7 +262,7 @@ final class Ui {
         }
     }
 
-    /** شعار الجامعة الرسمي إن توفّر، وإلا حرف أول داخل دائرة. المفتاح: الجزء الثاني من عنوان المودل (iugaza, najah…). */
+    // لوقو الجامعة لو موجود وإلا أول حرف. المفتاح: ثاني جزء من رابط المودل (iugaza, najah…)
     static View uniLogo(Context c, String base, String label, int sizeDp) {
         int res = 0;
         try {
@@ -282,7 +282,7 @@ final class Ui {
         return f;
     }
 
-    /** نافذة تنزلق من أسفل الشاشة. */
+    // نافذة بتطلع من تحت
     static Dialog sheet(Activity a, View content) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -311,7 +311,7 @@ final class Ui {
         return d;
     }
 
-    /** هيكل تحميل نابض. */
+    // شكل التحميل
     static View skeleton(Context c, int n) {
         LinearLayout l = col(c);
         for (int i = 0; i < n; i++) {
@@ -333,7 +333,7 @@ final class Ui {
         return l;
     }
 
-    // ---------- أوقات ----------
+    // أوقات
     static String rel(long ts) {
         long d = ts - System.currentTimeMillis() / 1000;
         if (d < 0) return L.t("انتهى");
@@ -363,7 +363,7 @@ final class Ui {
         return new java.text.SimpleDateFormat(L.rtl ? pattern : pattern.replace("،", ","), arLatin()).format(new java.util.Date(ts * 1000));
     }
 
-    /** درجة الاستعجال: لون يعبّر عن قرب الموعد. */
+    // لون حسب قديش الموعد قريب
     static int urgency(long ts) {
         long d = ts - System.currentTimeMillis() / 1000;
         if (d < 3 * 3600) return DANGER;
@@ -372,7 +372,7 @@ final class Ui {
         return OK;
     }
 
-    /** اسم المجموعة الزمنية للمهمة. */
+    // اسم المجموعة (اليوم، بكرا...)
     static String bucket(long ts) {
         long now = System.currentTimeMillis();
         if (ts * 1000 < now) return "متأخرة";
