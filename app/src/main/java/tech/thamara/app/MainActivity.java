@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     ScrollView scroll;
     ImageView spinner;
     String banner;
+    boolean altLogin;
     boolean loading;
     int tab = 0, gen = 0, taskView = 0;
     String courseFilter = "";
@@ -68,6 +69,31 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); o.putInt("tab", tab); }
+
+    // لما النت يرجع بنحدّث لحالنا لو كنا بدون نت
+    android.net.ConnectivityManager.NetworkCallback netCb;
+
+    @Override protected void onStart() {
+        super.onStart();
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            netCb = new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) {
+                    ui.post(() -> { if (banner != null && mo != null && !loading && !isDestroyed()) render(true); });
+                }
+            };
+            cm.registerNetworkCallback(new android.net.NetworkRequest.Builder()
+                    .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), netCb);
+        } catch (Exception e) { netCb = null; }
+    }
+
+    @Override protected void onStop() {
+        if (netCb != null) {
+            try { ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Exception ignored) { }
+            netCb = null;
+        }
+        super.onStop();
+    }
 
     @Override protected void onDestroy() { io.shutdownNow(); super.onDestroy(); }
 
@@ -158,6 +184,13 @@ public class MainActivity extends Activity {
         pl.setMarginStart(Ui.dp(this, 6));
         priv.addView(pt, pl);
         Ui.add(sheet, priv, 14);
+        final TextView alt = Ui.tv(this, "لو الدخول العادي ما اشتغل: جرّب الطريقة البديلة (Moodle Mobile)", 12, Ui.ACCENT, true);
+        alt.setGravity(Gravity.CENTER);
+        alt.setOnClickListener(v -> {
+            altLogin = !altLogin;
+            alt.setText((altLogin ? "✓ " : "") + L.t("لو الدخول العادي ما اشتغل: جرّب الطريقة البديلة (Moodle Mobile)"));
+        });
+        Ui.add(sheet, alt, 12);
         col.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
 
         go.setOnClickListener(v -> {
@@ -172,7 +205,14 @@ public class MainActivity extends Activity {
             io.execute(() -> {
                 Moodle m = new Moodle(st);
                 try {
-                    m.login(base, u, pw);
+                    if (altLogin) m.loginToken(base, u, pw);
+                    else {
+                        try { m.login(base, u, pw); }
+                        catch (Moodle.BadLogin e) {
+                            // لو ما عرفنا صفحة الدخول العادية نجرب التوكن
+                            if (e.getMessage() != null && e.getMessage().startsWith("ما قدرت أتعرف")) m.loginToken(base, u, pw); else throw e;
+                        }
+                    }
                     st.put("lastSite", base);
                     st.register();
                     ui.post(() -> { mo = m; showMain(); });
@@ -322,8 +362,9 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 if (isDestroyed()) return;
                 setLoading(false);
-                if (ex) { st.put("sesskey", null); showLogin(pr); return; }
-                banner = pr;
+                if (ex) { st.put("sesskey", null); st.put("tok", null); showLogin(pr); return; }
+                long last = st.getLong("t_events");
+                banner = pr == null ? null : pr + (last > 0 ? "  ·  " + L.t("آخر تحديث") + " " + Ui.fmt(last / 1000, "d MMM h:mm a") : "");
                 if (my == gen) draw();
             });
         });
@@ -939,8 +980,9 @@ public class MainActivity extends Activity {
         put(Ui.tv(this, "أدواتك", 18, Ui.INK, true), 24);
         String[][] items = {{"gpa", "حاسبة المعدل", "للفصل وللتراكمي"}, {"predict", "كم أحتاج؟", "توقّع الدرجة والمعدل"},
                 {"countdown", "عدّاد الامتحانات", "كم باقي لكل امتحان"}, {"notes", "الملاحظات", "لكل مادة على حدة"},
-                {"search", "بحث بدون نت", "في كل المحفوظ"}};
-        int[] ics = {R.drawable.i_calc, R.drawable.i_bolt, R.drawable.i_timer, R.drawable.i_edit, R.drawable.i_search};
+                {"search", "بحث بدون نت", "في كل المحفوظ"},
+                {"calendar", "تقويم الواجبات", "الشهر كله بنظرة"}, {"ann", "إعلانات المواد", "من منتدى كل مادة"}};
+        int[] ics = {R.drawable.i_calc, R.drawable.i_bolt, R.drawable.i_timer, R.drawable.i_edit, R.drawable.i_search, R.drawable.i_tasks, R.drawable.i_bell};
         for (int i = 0; i < items.length; i += 2) {
             LinearLayout rw = Ui.row(this);
             for (int j = 0; j < 2; j++) {

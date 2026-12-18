@@ -103,6 +103,22 @@ public class AlarmReceiver extends BroadcastReceiver {
                     Reminders.notify(c, k++, L.t("درجة جديدة"), name + " · " + g);
             }
             st.put("seen_gr", cur.toString());
+
+            // الإعلانات
+            JSONArray an = new JSONArray(m.fetch("ann"));
+            String pa = st.get("seen_an");
+            java.util.HashSet<String> sa = new java.util.HashSet<>();
+            if (pa != null) { JSONArray p = new JSONArray(pa); for (int i = 0; i < p.length(); i++) sa.add(p.getString(i)); }
+            JSONArray na = new JSONArray();
+            int shown = 0;
+            for (int i = 0; i < an.length(); i++) {
+                JSONObject o = an.getJSONObject(i);
+                String id = o.optString("cid") + ":" + o.optString("id");
+                na.put(id);
+                if (pa != null && !sa.contains(id) && shown++ < 5)
+                    Reminders.notify(c, k++, L.t("إعلان جديد") + " · " + o.optString("c"), o.optString("t"));
+            }
+            st.put("seen_an", na.toString());
         } catch (Exception ignored) { }
     }
 }

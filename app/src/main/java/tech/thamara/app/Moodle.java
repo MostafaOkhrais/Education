@@ -27,7 +27,7 @@ final class Moodle {
     static final class Res { int code; String body = ""; String url; }
 
     final Store st;
-    String base, sesskey;
+    String base, sesskey, tok;
     long uid;
     private final Map<String, String> jar = new LinkedHashMap<>();
 
@@ -35,6 +35,7 @@ final class Moodle {
         this.st = st;
         base = st.get("base");
         sesskey = st.get("sesskey");
+        tok = st.get("tok");
         uid = st.getLong("uid");
         String c = st.get("jar");
         if (c != null) for (String kv : c.split("; ")) {
@@ -67,6 +68,7 @@ final class Moodle {
     private void save() {
         st.put("base", base);
         st.put("sesskey", sesskey);
+        st.put("tok", tok);
         st.putLong("uid", uid);
         st.put("jar", cookieHeader());
     }
@@ -162,6 +164,7 @@ final class Moodle {
     // تسجيل دخول عادي بحساب الجامعة
     void login(String site, String user, String pass) throws IOException {
         base = site;
+        tok = null;
         jar.clear();
         Res p = req("GET", base + "/login/index.php", null, null);
         String tok = find(p.body, "name=\"logintoken\"\\s+value=\"([^\"]*)\"");
@@ -185,6 +188,7 @@ final class Moodle {
     }
 
     String ajax(String fn, String args) throws IOException {
+        if (tok != null) return ws(fn, args);
         Res r = req("POST", base + "/lib/ajax/service.php?sesskey=" + sesskey + "&info=" + fn,
                 "[{\"index\":0,\"methodname\":\"" + fn + "\",\"args\":" + args + "}]", "application/json");
         String b = r.body.trim();
@@ -200,6 +204,247 @@ final class Moodle {
         } catch (org.json.JSONException e) {
             throw new IOException("رد غير متوقع من الموقع");
         }
+    }
+
+
+    // ---------- الدخول بالتوكن (Moodle Mobile) ----------
+    // بنستعمله لو صفحة الدخول العادية ما اشتغلت، أو لو الطالب اختاره
+    void loginToken(String site, String user, String pass) throws IOException {
+        base = site;
+        jar.clear();
+        Res r = req("POST", base + "/login/token.php",
+                "username=" + enc(user) + "&password=" + enc(pass) + "&service=moodle_mobile_app", "application/x-www-form-urlencoded");
+        pass = null;
+        JSONObject o;
+        try { o = new JSONObject(r.body.trim()); }
+        catch (org.json.JSONException e) { throw new BadLogin("ما قدرت أتعرف على صفحة الجامعة. تأكد من العنوان"); }
+        String t = o.optString("token");
+        if (t.isEmpty()) {
+            String code = o.optString("errorcode");
+            throw new BadLogin(code.equals("invalidlogin") ? "اسم المستخدم أو كلمة المرور غير صحيحة"
+                    : "هالجامعة ما بتسمح بدخول تطبيقات الجوال، جرّب الدخول العادي");
+        }
+        tok = t;
+        sesskey = "token";
+        try {
+            JSONObject si = new JSONObject(ws("core_webservice_get_site_info", "{}"));
+            uid = si.optLong("userid");
+            String fn = si.optString("fullname");
+            if (!fn.isEmpty()) st.put("name", fn);
+        } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+        save();
+    }
+
+    // نداء REST بالتوكن، والباراميترات بتتحول لـ form
+    String ws(String fn, String args) throws IOException {
+        StringBuilder f = new StringBuilder("wstoken=" + enc(tok) + "&wsfunction=" + enc(fn) + "&moodlewsrestformat=json");
+        try {
+            JSONObject a = new JSONObject(args);
+            java.util.Iterator<String> it = a.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                Object v = a.get(k);
+                if (v == JSONObject.NULL) continue;
+                if (v instanceof JSONArray) {
+                    JSONArray arr = (JSONArray) v;
+                    for (int i = 0; i < arr.length(); i++) f.append('&').append(enc(k + "[" + i + "]")).append('=').append(enc(String.valueOf(arr.get(i))));
+                } else f.append('&').append(enc(k)).append('=').append(enc(v instanceof Boolean ? ((Boolean) v ? "1" : "0") : String.valueOf(v)));
+            }
+        } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+        Res r = req("POST", base + "/webservice/rest/server.php", f.toString(), "application/x-www-form-urlencoded");
+        String b = r.body.trim();
+        if (!b.startsWith("{") && !b.startsWith("[")) throw new IOException("رد غير متوقع من الموقع");
+        if (b.startsWith("{") && b.contains("\"exception\"")) {
+            try {
+                String code = new JSONObject(b).optString("errorcode");
+                if (code.equals("invalidtoken") || code.equals("accessexception") && b.contains("token")) throw new Expired();
+                throw new IOException(L.f("رفض الموقع الطلب ({0})", code));
+            } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+        }
+        return b;
+    }
+
+    private String apiGrades() throws IOException {
+        JSONArray out = new JSONArray();
+        try {
+            java.util.HashMap<String, String> names = new java.util.HashMap<>();
+            JSONArray cs = new JSONObject(st.get("c_courses") == null ? fetch("courses") : st.get("c_courses")).optJSONArray("courses");
+            for (int i = 0; cs != null && i < cs.length(); i++) names.put(cs.getJSONObject(i).optString("id"), strip(cs.getJSONObject(i).optString("fullname")));
+            JSONArray g = new JSONObject(ws("gradereport_overview_get_course_grades", "{\"userid\":" + uid + "}")).optJSONArray("grades");
+            for (int i = 0; g != null && i < g.length(); i++) {
+                JSONObject o = g.getJSONObject(i);
+                String id = o.optString("courseid");
+                String gr = strip(o.optString("grade", "-"));
+                out.put(new JSONObject().put("c", names.containsKey(id) ? names.get(id) : id).put("g", gr.isEmpty() ? "-" : gr)
+                        .put("u", base + "/grade/report/user/index.php?id=" + id));
+            }
+        } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+        return out.toString();
+    }
+
+    private String apiCourseGrades(String id) throws IOException {
+        JSONArray out = new JSONArray();
+        try {
+            JSONArray ug = new JSONObject(ws("gradereport_user_get_grade_items", "{\"courseid\":" + enc(id) + ",\"userid\":" + uid + "}")).optJSONArray("usergrades");
+            JSONArray it = ug == null || ug.length() == 0 ? null : ug.getJSONObject(0).optJSONArray("gradeitems");
+            for (int i = 0; it != null && i < it.length(); i++) {
+                JSONObject x = it.getJSONObject(i);
+                String ty = x.optString("itemtype");
+                String n = x.isNull("itemname") ? "" : strip(x.optString("itemname"));
+                if (n.isEmpty()) n = ty.equals("course") ? "المجموع" : ty.equals("category") ? "تصنيف" : "";
+                if (n.isEmpty()) continue;
+                String g = strip(x.optString("gradeformatted", ""));
+                String r = x.has("grademax") ? x.optString("grademin", "0") + "–" + x.optString("grademax") : "";
+                out.put(new JSONObject().put("n", n).put("g", g).put("r", r).put("p", strip(x.optString("percentageformatted", "")))
+                        .put("cat", ty.equals("course") || ty.equals("category")));
+            }
+        } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+        return out.toString();
+    }
+
+    private String apiCourse(String id) throws IOException {
+        JSONArray secs = new JSONArray();
+        try {
+            JSONArray a = new JSONArray(ws("core_course_get_contents", "{\"courseid\":" + enc(id) + "}"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject sc = a.getJSONObject(i);
+                JSONArray ms = sc.optJSONArray("modules"), items = new JSONArray();
+                for (int k = 0; ms != null && k < ms.length(); k++) {
+                    JSONObject m = ms.getJSONObject(k);
+                    String ty = m.optString("modname"), url = m.optString("url");
+                    JSONArray ct = m.optJSONArray("contents");
+                    if (ty.equals("resource") && ct != null && ct.length() > 0 && ct.getJSONObject(0).has("fileurl")) {
+                        String fu = ct.getJSONObject(0).optString("fileurl");
+                        url = fu + (fu.contains("?") ? "&" : "?") + "token=" + tok;
+                    }
+                    if (url.isEmpty() || ty.equals("label")) continue;
+                    items.put(new JSONObject().put("type", ty).put("name", strip(m.optString("name"))).put("url", url));
+                }
+                if (items.length() > 0) secs.put(new JSONObject().put("name", strip(sc.optString("name"))).put("items", items));
+            }
+            return new JSONObject().put("sections", secs).toString();
+        } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+    }
+
+    // ---------- الإعلانات (منتدى الإعلانات في كل مادة) ----------
+    static final Pattern NEWS = Pattern.compile("(?i)announce|news|إعلان|اعلان|أخبار|اخبار");
+
+    // بنجيب آخر إعلانات المواد: [{cid,c,id,t,u}]
+    private String announcements() throws IOException {
+        JSONArray out = new JSONArray();
+        String raw = st.get("c_courses");
+        if (raw == null) raw = fetch("courses");
+        try {
+            JSONArray cs = new JSONObject(raw).optJSONArray("courses");
+            java.util.ArrayList<JSONObject> all = new java.util.ArrayList<>();
+            for (int i = 0; cs != null && i < Math.min(cs.length(), 15); i++) {
+                String cid = cs.getJSONObject(i).optString("id"), cn = strip(cs.getJSONObject(i).optString("fullname"));
+                try {
+                    JSONArray ds = tok != null ? apiNews(cid) : htmlNews(cid);
+                    for (int k = 0; k < ds.length(); k++) {
+                        JSONObject d = ds.getJSONObject(k);
+                        all.add(new JSONObject().put("cid", cid).put("c", cn).put("id", d.optLong("id")).put("t", d.optString("t")).put("u", d.optString("u")));
+                    }
+                } catch (Expired e) { throw e; } catch (IOException | org.json.JSONException e) { /* مادة وحدة فشلت، كمّل */ }
+            }
+            java.util.Collections.sort(all, (x, y) -> Long.compare(y.optLong("id"), x.optLong("id")));
+            for (JSONObject o : all) out.put(o);
+        } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+        return out.toString();
+    }
+
+    private JSONArray htmlNews(String cid) throws IOException, org.json.JSONException {
+        JSONArray res = new JSONArray();
+        String nf = st.get("nf_" + cid);
+        if (nf == null) {
+            Res r = req("GET", base + "/course/view.php?id=" + enc(cid), null, null);
+            if (!r.body.contains("logout.php")) throw new Expired();
+            nf = "-";
+            JSONArray secs = new JSONObject(parseCourse(r.body, base)).optJSONArray("sections");
+            for (int i = 0; secs != null && i < secs.length() && nf.equals("-"); i++) {
+                JSONArray its = secs.getJSONObject(i).getJSONArray("items");
+                for (int k = 0; k < its.length(); k++) {
+                    JSONObject o = its.getJSONObject(k);
+                    if (o.optString("type").equals("forum") && NEWS.matcher(o.optString("name")).find()) {
+                        String id = find(o.optString("url"), "[?&]id=(\\d+)");
+                        if (id != null) { nf = id; break; }
+                    }
+                }
+            }
+            st.put("nf_" + cid, nf);
+        }
+        if (nf.equals("-")) return res;
+        Res v = req("GET", base + "/mod/forum/view.php?id=" + nf, null, null);
+        if (!v.body.contains("logout.php")) throw new Expired();
+        Matcher a = Pattern.compile("(?s)<a[^>]*href=\"([^\"]*/mod/forum/discuss\\.php\\?d=(\\d+)[^\"#]*)\"[^>]*>(.*?)</a>").matcher(v.body);
+        java.util.LinkedHashMap<String, String[]> seen = new java.util.LinkedHashMap<>();
+        while (a.find()) {
+            String t = strip(a.group(3));
+            String[] old = seen.get(a.group(2));
+            if (!t.isEmpty() && (old == null || old[0].isEmpty())) seen.put(a.group(2), new String[]{t, a.group(1).replace("&amp;", "&")});
+            else if (old == null) seen.put(a.group(2), new String[]{"", a.group(1).replace("&amp;", "&")});
+        }
+        int n = 0;
+        for (Map.Entry<String, String[]> e : seen.entrySet()) {
+            if (e.getValue()[0].isEmpty() || n >= 5) continue;
+            res.put(new JSONObject().put("id", Long.parseLong(e.getKey())).put("t", e.getValue()[0]).put("u", e.getValue()[1]));
+            n++;
+        }
+        return res;
+    }
+
+    private JSONArray apiNews(String cid) throws IOException, org.json.JSONException {
+        JSONArray res = new JSONArray();
+        String nf = st.get("nf_" + cid);
+        if (nf == null) {
+            nf = "-";
+            JSONArray fs = new JSONArray(ws("mod_forum_get_forums_by_courses", "{\"courseids\":[" + enc(cid) + "]}"));
+            for (int i = 0; i < fs.length(); i++) if (fs.getJSONObject(i).optString("type").equals("news")) { nf = fs.getJSONObject(i).optString("id"); break; }
+            st.put("nf_" + cid, nf);
+        }
+        if (nf.equals("-")) return res;
+        JSONArray ds = new JSONObject(ws("mod_forum_get_forum_discussions", "{\"forumid\":" + nf + ",\"sortorder\":-1,\"page\":0,\"perpage\":5}")).optJSONArray("discussions");
+        for (int i = 0; ds != null && i < ds.length(); i++) {
+            JSONObject d = ds.getJSONObject(i);
+            String t = strip(d.optString("name", d.optString("subject")));
+            long id = d.optLong("discussion");
+            if (!t.isEmpty() && id > 0) res.put(new JSONObject().put("id", id).put("t", t).put("u", base + "/mod/forum/discuss.php?d=" + id));
+        }
+        return res;
+    }
+
+    // بنوصل لرابط الملف الفعلي (مودل أحياناً بيحوّل لصفحة فيها الملف مضمّن) عشان التنزيل الجماعي
+    String resolveFile(String url) throws IOException {
+        if (url.contains("pluginfile.php")) return url;
+        String host = new URL(base).getHost(), cur = url;
+        for (int hop = 0; hop < 6; hop++) {
+            if (cur.startsWith("http://")) cur = "https://" + cur.substring(7);
+            URL u = new URL(cur);
+            if (!u.getHost().equalsIgnoreCase(host)) return cur;
+            HttpURLConnection c = (HttpURLConnection) u.openConnection();
+            try {
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(25000);
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) Thamara/1.0");
+                if (!jar.isEmpty()) c.setRequestProperty("Cookie", cookieHeader());
+                int code = c.getResponseCode();
+                String loc = c.getHeaderField("Location");
+                if (code >= 300 && code < 400 && loc != null) { cur = new URL(u, loc).toString(); continue; }
+                String ct = c.getContentType();
+                if (c.getHeaderField("Content-Disposition") != null || ct != null && !ct.contains("text/html")) return cur;
+                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                if (in == null) return null;
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0 && bo.size() < 1_000_000) bo.write(buf, 0, n);
+                in.close();
+                String f = find(bo.toString("UTF-8"), "href=\"(https?:[^\"]*pluginfile\\.php[^\"]*)\"");
+                return f == null ? null : f.replace("&amp;", "&");
+            } finally { c.disconnect(); }
+        }
+        return null;
     }
 
     // بجيب البيانات وبحفظ نسخة عشان تشتغل بدون نت
@@ -223,7 +468,10 @@ final class Moodle {
                         "{\"userid\":" + uid + ",\"type\":null,\"limitnum\":30,\"limitfrom\":0,\"favourites\":false,\"mergeself\":true}");
                 break;
             case "grades":
-                out = grades();
+                out = tok != null ? apiGrades() : grades();
+                break;
+            case "ann":
+                out = announcements();
                 break;
             default:
                 throw new IOException("نوع غير معروف");
@@ -297,6 +545,12 @@ final class Moodle {
 
     // درجات المادة بالتفصيل من صفحة تقرير الطالب
     String courseGrades(String id) throws IOException {
+        if (tok != null) {
+            String o = apiCourseGrades(id);
+            st.put("c_cg_" + id, o);
+            st.putLong("t_cg_" + id, System.currentTimeMillis());
+            return o;
+        }
         Res r = req("GET", base + "/grade/report/user/index.php?id=" + enc(id), null, null);
         if (!r.body.contains("logout.php")) throw new Expired();
         String out = parseGradeItems(r.body);
@@ -333,6 +587,12 @@ final class Moodle {
 
     // محتوى المادة (أقسام وملفات وواجبات) من صفحتها
     String course(String id) throws IOException {
+        if (tok != null) {
+            String o = apiCourse(id);
+            st.put("c_course_" + id, o);
+            st.putLong("t_course_" + id, System.currentTimeMillis());
+            return o;
+        }
         Res r = req("GET", base + "/course/view.php?id=" + enc(id), null, null);
         if (!r.body.contains("logout.php")) throw new Expired();
         String out = parseCourse(r.body, base);

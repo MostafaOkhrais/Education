@@ -19,7 +19,14 @@ public class Widget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
 
+    // بنحدّث كل الودجتات مرة وحدة
     static void refresh(Context c) {
+        refreshMain(c);
+        GradesWidget.refresh(c);
+        NextWidget.refresh(c);
+    }
+
+    static void refreshMain(Context c) {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             int[] ids = m.getAppWidgetIds(new ComponentName(c, Widget.class));

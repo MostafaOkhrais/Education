@@ -157,6 +157,25 @@ public class ShotsTest {
         Widget.refresh(c);
     }
 
+    @Test public void calendarAndAnnouncements() throws Exception {
+        Context c = org.robolectric.RuntimeEnvironment.getApplication();
+        seed(c);
+        Store st = new Store(c);
+        st.put("c_ann", "[{\"cid\":\"1\",\"c\":\"مبادئ البرمجة 1\",\"id\":30,\"t\":\"تأجيل محاضرة الأحد إلى الثلاثاء\",\"u\":\"https://moodle.iugaza.edu.ps/mod/forum/discuss.php?d=30\"},"
+                + "{\"cid\":\"3\",\"c\":\"قواعد البيانات\",\"id\":22,\"t\":\"موعد الاختبار النصفي والمواضيع المطلوبة\",\"u\":\"\"}]");
+        long now = System.currentTimeMillis() / 1000;
+        // يوم مزدحم: 3 تسليمات بنفس اليوم
+        String raw = st.get("c_events");
+        org.json.JSONObject o = new org.json.JSONObject(raw);
+        for (int i = 0; i < 3; i++) o.getJSONArray("events").put(new org.json.JSONObject().put("name", "تسليم إضافي " + i).put("timesort", now + 86400L * 2 + i * 600L).put("url", "").put("id", 900 + i));
+        st.put("c_events", o.toString());
+        shot(Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "calendar")).setup().get(), "50_calendar");
+        shot(Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "ann")).setup().get(), "51_ann");
+        Widget.refresh(c);
+        GradesWidget.refresh(c);
+        NextWidget.refresh(c);
+    }
+
     // بيانات تجريبية للحاسبة والبحث
     static final class LinearLayoutHelper {
         static void fillGpa(ToolActivity a) {

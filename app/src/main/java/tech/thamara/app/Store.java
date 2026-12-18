@@ -133,6 +133,20 @@ final class Store {
         put("done", a.toString());
     }
 
+    // أسماء الملفات اللي نزّلناها
+    boolean hasDl(String name) {
+        try { JSONArray a = new JSONArray(get("dl") == null ? "[]" : get("dl")); for (int i = 0; i < a.length(); i++) if (name.equals(a.getString(i))) return true; } catch (Exception ignored) { }
+        return false;
+    }
+
+    void markDl(String name) {
+        try {
+            JSONArray a = new JSONArray(get("dl") == null ? "[]" : get("dl")), n = new JSONArray();
+            for (int i = Math.max(0, a.length() - 199); i < a.length(); i++) if (!name.equals(a.getString(i))) n.put(a.getString(i));
+            put("dl", n.put(name).toString());
+        } catch (Exception ignored) { }
+    }
+
     // خروج ومسح كل شي من الجوال (كل الحسابات)
     void wipe() {
         ap().edit().clear().commit();

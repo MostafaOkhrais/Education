@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_desc">أقرب مواعيد التسليم والامتحانات</string>
+    <string name="widget_desc_grades">درجات موادك بنظرة</string>
+    <string name="widget_desc_next">الموعد الجاي بس، بحجم صغير</string>
 </resources>

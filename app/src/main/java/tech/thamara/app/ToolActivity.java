@@ -50,7 +50,7 @@ public class ToolActivity extends Activity {
         root.setLayoutDirection(L.dir());
         root.setBackgroundColor(Ui.BG);
         String title = "gpa".equals(mode) ? "حاسبة المعدل" : "countdown".equals(mode) ? "عدّاد الامتحانات"
-                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "predict".equals(mode) ? "كم أحتاج؟" : ("course".equals(mode) || "cgrades".equals(mode)) ? getIntent().getStringExtra("name") : "bg".equals(mode) ? "ما وصلني تذكير؟" : "حول ثمرة";
+                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "predict".equals(mode) ? "كم أحتاج؟" : ("course".equals(mode) || "cgrades".equals(mode)) ? getIntent().getStringExtra("name") : "bg".equals(mode) ? "ما وصلني تذكير؟" : "calendar".equals(mode) ? "تقويم الواجبات" : "ann".equals(mode) ? "إعلانات المواد" : "حول ثمرة";
         if ("about".equals(mode)) { buildAbout(); setContentView(root); return; }
 
         LinearLayout bar = Ui.row(this);
@@ -87,6 +87,8 @@ public class ToolActivity extends Activity {
             case "course": course(); break;
             case "cgrades": cgrades(); break;
             case "bg": bg(); break;
+            case "calendar": calendar(); break;
+            case "ann": ann(); break;
             default: search();
         }
         for (int i = 0; i < Math.min(body.getChildCount(), 8); i++) Ui.rise(body.getChildAt(i), i * 40);
@@ -743,6 +745,206 @@ public class ToolActivity extends Activity {
         }).start();
     }
 
+
+    // تقويم الواجبات: شهر كامل، والأيام المزدحمة بتتلوّن
+    int calY, calM, calSel = -1;
+    LinearLayout calBody;
+
+    void calendar() {
+        Calendar c = Calendar.getInstance();
+        calY = c.get(Calendar.YEAR);
+        calM = c.get(Calendar.MONTH);
+        calSel = c.get(Calendar.DAY_OF_MONTH);
+        calBody = Ui.col(this);
+        Ui.add(body, calBody, 0);
+        drawCal();
+    }
+
+    void drawCal() {
+        calBody.removeAllViews();
+        // الواجبات حسب اليوم (غير المنجزة بس)
+        java.util.HashMap<Integer, ArrayList<JSONObject>> byDay = new java.util.HashMap<>();
+        try {
+            String raw = st.get("c_events");
+            JSONArray ev = raw == null ? null : new JSONObject(raw).optJSONArray("events");
+            for (int i = 0; ev != null && i < ev.length(); i++) {
+                JSONObject e = ev.getJSONObject(i);
+                if (st.isDone(Store.evKey(e))) continue;
+                Calendar d = Calendar.getInstance();
+                d.setTimeInMillis(e.optLong("timesort") * 1000);
+                if (d.get(Calendar.YEAR) != calY || d.get(Calendar.MONTH) != calM) continue;
+                int k = d.get(Calendar.DAY_OF_MONTH);
+                if (!byDay.containsKey(k)) byDay.put(k, new ArrayList<>());
+                byDay.get(k).add(e);
+            }
+        } catch (Exception ignored) { }
+
+        Calendar first = Calendar.getInstance();
+        first.clear();
+        first.set(calY, calM, 1, 12, 0);
+        LinearLayout head = Ui.row(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView prev = Ui.tv(this, "‹", 28, Ui.ACCENT, true);
+        prev.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        prev.setOnClickListener(v -> { calM--; if (calM < 0) { calM = 11; calY--; } calSel = -1; drawCal(); });
+        TextView next = Ui.tv(this, "›", 28, Ui.ACCENT, true);
+        next.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        next.setOnClickListener(v -> { calM++; if (calM > 11) { calM = 0; calY++; } calSel = -1; drawCal(); });
+        head.addView(prev);
+        TextView mt = Ui.tv(this, Ui.fmt(first.getTimeInMillis() / 1000, "MMMM yyyy"), 18, Ui.INK, true);
+        mt.setGravity(Gravity.CENTER);
+        head.addView(mt, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(next);
+        calBody.addView(head);
+
+        // الأسبوع عندنا بيبدأ سبت
+        String[] ar = {"سبت", "أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"}, en = {"Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"};
+        LinearLayout wk = Ui.row(this);
+        for (int i = 0; i < 7; i++) {
+            TextView w = Ui.tv(this, L.rtl ? ar[i] : en[i], 11, Ui.MUTED, true);
+            w.setGravity(Gravity.CENTER);
+            wk.addView(w, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        Ui.add(calBody, wk, 14);
+
+        int dow = first.get(Calendar.DAY_OF_WEEK);
+        int offset = dow == Calendar.SATURDAY ? 0 : dow;
+        int days = first.getActualMaximum(Calendar.DAY_OF_MONTH);
+        Calendar now = Calendar.getInstance();
+        boolean thisMonth = now.get(Calendar.YEAR) == calY && now.get(Calendar.MONTH) == calM;
+        int today = now.get(Calendar.DAY_OF_MONTH);
+        int cell = 0;
+        LinearLayout rowL = null;
+        for (int n = 0; n < offset + days || cell % 7 != 0; n++, cell++) {
+            if (cell % 7 == 0) { rowL = Ui.row(this); Ui.add(calBody, rowL, 6); }
+            int day = n - offset + 1;
+            LinearLayout box = Ui.col(this);
+            box.setGravity(Gravity.CENTER);
+            if (day >= 1 && day <= days) {
+                final int dd = day;
+                int cnt = byDay.containsKey(day) ? byDay.get(day).size() : 0;
+                boolean sel = day == calSel;
+                int tint = cnt == 0 ? 0x00000000 : cnt == 1 ? 0x33E37850 : cnt == 2 ? 0x66E37850 : 0x99C8432F;
+                if (sel) box.setBackground(Ui.rect(this, Ui.GREEN, 14));
+                else if (thisMonth && day == today) box.setBackground(Ui.stroke(this, tint, Ui.TERRA, 14, 2));
+                else box.setBackground(Ui.rect(this, tint, 14));
+                TextView num = Ui.tv(this, String.valueOf(day), 14, sel ? Ui.CREAM : Ui.INK, cnt > 0 || sel);
+                num.setGravity(Gravity.CENTER);
+                box.addView(num);
+                if (cnt > 0) {
+                    TextView dot = Ui.tv(this, cnt > 3 ? "3+" : String.valueOf(cnt), 10, sel ? Ui.TERRA : Ui.TERRA_D, true);
+                    dot.setGravity(Gravity.CENTER);
+                    box.addView(dot);
+                }
+                box.setOnClickListener(v -> { calSel = dd; drawCal(); });
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 50), 1);
+            lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
+            rowL.addView(box, lp);
+        }
+
+        // مفتاح الألوان + اليوم المختار
+        Ui.add(calBody, Ui.tv(this, "كل ما اللون أغمق = أيام أكثر ازدحاماً بالتسليم", 12, Ui.MUTED, false), 14);
+        if (calSel > 0) {
+            ArrayList<JSONObject> list = byDay.get(calSel);
+            Calendar sd = Calendar.getInstance();
+            sd.clear();
+            sd.set(calY, calM, calSel, 12, 0);
+            Ui.add(calBody, Ui.tv(this, Ui.fmt(sd.getTimeInMillis() / 1000, "EEEE، d MMMM"), 16, Ui.INK, true), 18);
+            if (list == null || list.isEmpty()) {
+                Ui.add(calBody, msgCard(L.t("ما في تسليمات هاليوم")), 8);
+            } else {
+                java.util.Collections.sort(list, (x, y) -> Long.compare(x.optLong("timesort"), y.optLong("timesort")));
+                for (final JSONObject e : list) {
+                    LinearLayout r = Ui.card(this);
+                    r.addView(Ui.tv(this, android.text.Html.fromHtml(e.optString("name")).toString(), 14, Ui.INK, true));
+                    JSONObject co = e.optJSONObject("course");
+                    String cn = co == null ? "" : co.optString("fullname", co.optString("shortname"));
+                    TextView sub = Ui.tv(this, (cn.isEmpty() ? "" : cn + "  ·  ") + Ui.fmt(e.optLong("timesort"), "h:mm a"), 12, Ui.MUTED, false);
+                    Ui.add(r, sub, 4);
+                    r.setOnClickListener(v -> { if (!e.optString("url").isEmpty()) startActivity(new Intent(this, WebActivity.class).putExtra("url", e.optString("url"))); });
+                    Ui.add(calBody, r, 8);
+                }
+            }
+        }
+    }
+
+    // إعلانات المواد (منتدى الإعلانات عند الدكاترة)
+    void ann() {
+        courseBody = Ui.col(this);
+        Ui.add(body, courseBody, 0);
+        final String cached = st.get("c_ann");
+        courseHas = cached != null;
+        if (cached != null) drawAnn(cached); else courseBody.addView(Ui.skeleton(this, 4));
+        final Moodle mo = new Moodle(st);
+        new Thread(() -> {
+            String err = null, out = null;
+            try { out = mo.fetch("ann"); } catch (Exception e) { err = Moodle.why(e); }
+            final String o = out, e2 = err;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (o != null) drawAnn(o);
+                else if (!courseHas) { courseBody.removeAllViews(); courseBody.addView(msgCard(e2)); }
+            });
+        }).start();
+    }
+
+    void drawAnn(String json) {
+        courseBody.removeAllViews();
+        try {
+            JSONArray a = new JSONArray(json);
+            if (a.length() == 0) { courseBody.addView(msgCard(L.t("ما لقيت إعلانات. ممكن مواديك ما فيها منتدى إعلانات أو لسا ما نزّل الدكاترة شي."))); return; }
+            for (int i = 0; i < a.length(); i++) {
+                final JSONObject o = a.getJSONObject(i);
+                LinearLayout c = Ui.card(this);
+                c.addView(Ui.tv(this, o.optString("t"), 15, Ui.INK, true));
+                Ui.add(c, Ui.tv(this, o.optString("c"), 12, Ui.MUTED, false), 4);
+                c.setOnClickListener(v -> startActivity(new Intent(this, WebActivity.class).putExtra("url", o.optString("u"))));
+                Ui.add(courseBody, c, i == 0 ? 0 : 10);
+            }
+        } catch (Exception e) { courseBody.addView(msgCard(null)); }
+    }
+
+    // تنزيل كل ملفات المادة مرة وحدة. مدير التنزيلات بيكمّل لحاله لما النت يرجع
+    void downloadAll(final String json) {
+        android.widget.Toast.makeText(this, L.t("جاري تجهيز الملفات…"), android.widget.Toast.LENGTH_SHORT).show();
+        final Moodle mo = new Moodle(st);
+        new Thread(() -> {
+            int started = 0, skipped = 0;
+            String err = null;
+            try {
+                JSONArray secs = new JSONObject(json).optJSONArray("sections");
+                java.util.ArrayList<String> urls = new java.util.ArrayList<>();
+                for (int i = 0; secs != null && i < secs.length(); i++) {
+                    JSONArray its = secs.getJSONObject(i).getJSONArray("items");
+                    for (int k = 0; k < its.length(); k++) if (its.getJSONObject(k).optString("type").equals("resource")) urls.add(its.getJSONObject(k).optString("url"));
+                }
+                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                for (String u : urls) {
+                    String f = mo.resolveFile(u);
+                    if (f == null) continue;
+                    String name = android.webkit.URLUtil.guessFileName(f.replaceAll("[?#].*$", ""), null, null);
+                    if (st.hasDl(name)) { skipped++; continue; }
+                    android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(android.net.Uri.parse(f));
+                    if (tokenless(f)) r.addRequestHeader("Cookie", mo.cookieHeader());
+                    r.setTitle(name);
+                    r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    r.setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, name);
+                    dm.enqueue(r);
+                    st.markDl(name);
+                    started++;
+                }
+            } catch (Exception e) { err = Moodle.why(e); }
+            final int a = started, b = skipped;
+            final String e2 = err;
+            runOnUiThread(() -> android.widget.Toast.makeText(this, e2 != null ? e2
+                    : a == 0 && b == 0 ? L.t("ما لقيت ملفات للتنزيل في هالمادة")
+                    : L.f("بدأ تنزيل {0} ملف (و{1} منزّلة من قبل)", String.valueOf(a), String.valueOf(b)), android.widget.Toast.LENGTH_LONG).show());
+        }).start();
+    }
+
+    static boolean tokenless(String u) { return !u.contains("token="); }
+
     // درجات المادة بالتفصيل
     void cgrades() {
         final String id = getIntent().getStringExtra("course");
@@ -854,6 +1056,18 @@ public class ToolActivity extends Activity {
             gb.setOnClickListener(v -> startActivity(new Intent(this, ToolActivity.class).putExtra("tool", "cgrades")
                     .putExtra("course", id).putExtra("name", getIntent().getStringExtra("name"))));
             Ui.add(courseBody, gb, 4);
+            LinearLayout da = Ui.card(this);
+            da.setOrientation(LinearLayout.HORIZONTAL);
+            da.setGravity(Gravity.CENTER_VERTICAL);
+            da.addView(Ui.icon(this, R.drawable.i_cloud_off, Ui.ACCENT, 22));
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, -2, 1);
+            dl.setMarginStart(Ui.dp(this, 12));
+            LinearLayout dt = Ui.col(this);
+            dt.addView(Ui.tv(this, "نزّل كل ملفات المادة", 15, Ui.INK, true));
+            dt.addView(Ui.tv(this, "بتضل عندك بدون نت، والتنزيل بيكمل لحاله لو النت قطع", 12, Ui.MUTED, false));
+            da.addView(dt, dl);
+            da.setOnClickListener(v -> downloadAll(json));
+            Ui.add(courseBody, da, 10);
             if (secs == null || secs.length() == 0) {
                 courseBody.addView(msgCard(L.t("ما قدرت أقرأ محتوى المادة هون. افتحها في المتصفح من الزر تحت.")));
             }
@@ -897,7 +1111,7 @@ public class ToolActivity extends Activity {
             {"ما هو التطبيق", "ثمرة تطبيق مجاني يعرض بياناتك من موقع مودل الخاص بجامعتك: المواد والمهام والدرجات والإشعارات. هو غير تابع لـ Moodle ولا لأي جامعة."},
             {"ما الذي نجمعه", "لا نجمع أي بيانات عنك. ما في حسابات عندنا، وما في خادم وسيط، وما في إعلانات ولا أدوات تتبع أو تحليلات."},
             {"كلمة المرور", "تُرسل كلمة المرور إلى موقع جامعتك مباشرة عبر اتصال مشفّر (HTTPS) لتسجيل الدخول فقط، ولا تُحفظ على جوالك ولا في أي مكان."},
-            {"ما يُحفظ على جوالك", "بعد الدخول يُحفظ على جوالك فقط: جلسة الدخول (كوكيز الجامعة)، ونسخة من مواديك ومهامك ودرجاتك وإشعاراتك لعرضها بدون نت، وملاحظاتك، والواجبات اللي علّمتها «تم»، وأسماء الملفات اللي نزّلتها، وعدّاداتك وحسابات المعدل وتفضيلاتك (المظهر واللغة وأوقات التذكير). إذا أضفت أكثر من حساب، تُحفظ جلسة كل حساب وبياناته منفصلة على جوالك. كل ذلك داخل مساحة التطبيق الخاصة ولا يُرسل لأي جهة."},
+            {"ما يُحفظ على جوالك", "بعد الدخول يُحفظ على جوالك فقط: جلسة الدخول (كوكيز الجامعة، أو توكن Moodle Mobile إذا دخلت بالطريقة البديلة)، ونسخة من مواديك ومهامك ودرجاتك وإشعاراتك لعرضها بدون نت، وملاحظاتك، والواجبات اللي علّمتها «تم»، وأسماء الملفات اللي نزّلتها، وعدّاداتك وحسابات المعدل وتفضيلاتك (المظهر واللغة وأوقات التذكير). إذا أضفت أكثر من حساب، تُحفظ جلسة كل حساب وبياناته منفصلة على جوالك. كل ذلك داخل مساحة التطبيق الخاصة ولا يُرسل لأي جهة."},
             {"الاتصال بالإنترنت", "يتصل التطبيق بموقع جامعتك، وبموقعنا thamara.tech لفحص وجود تحديث فقط (يقرأ ملفاً عاماً صغيراً ولا يرسل أي معلومة عنك). لا يتصل بأي خادم آخر."},
             {"الإشعارات والتذكيرات", "تُجدول التذكيرات (قبل موعد التسليم بالأوقات اللي تختارها) محلياً على جوالك، ويفحص التطبيق الجديد دورياً من موقع جامعتك للحساب الحالي. يمكنك إيقافها من إعدادات التطبيق أو النظام."},
             {"الأذونات", "الإنترنت (للاتصال بالجامعة)، الإشعارات (للتذكيرات)، والتشغيل بعد إعادة التشغيل (لإعادة جدولة التذكيرات)."},
