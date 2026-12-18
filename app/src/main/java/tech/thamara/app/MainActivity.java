@@ -37,7 +37,8 @@ public class MainActivity extends Activity {
             {"جامعة النجاح الوطنية", "https://moodle.najah.edu"},
             {"الكلية الجامعية للعلوم التطبيقية", "https://moodle.ucas.edu.ps"},
             {"جامعة الأقصى (غير مؤكد)", "https://moodle.alaqsa.edu.ps"},
-            {"الجامعة العربية الأمريكية (غير مؤكد)", "https://moodle.aaup.edu"}};
+            {"الجامعة العربية الأمريكية (غير مؤكد)", "https://moodle.aaup.edu"},
+            {"الأونروا · منصة التعلم (UNRWA)", "https://moodle.unrwa.org/moodle"}};
     static final String[] TABS = {"اليوم", "موادي", "المهام", "الدرجات", "المزيد"};
     static final int[] TAB_ICONS = {R.drawable.i_home, R.drawable.i_book, R.drawable.i_tasks, R.drawable.i_chart, R.drawable.i_grid};
 
@@ -129,14 +130,16 @@ public class MainActivity extends Activity {
         final LinearLayout uniRow = Ui.row(this);
         uniRow.setBackground(Ui.ripple(this, Ui.CARD, 0x1A143326, 16));
         uniRow.setPadding(Ui.dp(this, 14), Ui.dp(this, 15), Ui.dp(this, 14), Ui.dp(this, 15));
-        uniRow.addView(Ui.icon(this, R.drawable.i_school, Ui.MUTED, 20));
+        final FrameLayout logoSlot = new FrameLayout(this);
+        logoSlot.addView(last == null ? Ui.icon(this, R.drawable.i_school, Ui.MUTED, 20) : Ui.uniLogo(this, last, uniLabel(last), 30));
+        uniRow.addView(logoSlot, new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
         final TextView uniTxt = Ui.tv(this, uniLabel(last), 15, last == null ? Ui.HINT : Ui.INK, false);
         LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(0, -2, 1);
         ul.setMarginStart(Ui.dp(this, 10));
         uniRow.addView(uniTxt, ul);
         uniRow.addView(Ui.icon(this, R.drawable.i_chev, Ui.MUTED, 20));
         Ui.add(sheet, uniRow, 18);
-        uniRow.setOnClickListener(v -> pickUni(base -> { chosenBase = base; uniTxt.setText(uniLabel(base)); uniTxt.setTextColor(Ui.INK); }));
+        uniRow.setOnClickListener(v -> pickUni(base -> { chosenBase = base; logoSlot.removeAllViews(); logoSlot.addView(Ui.uniLogo(this, base, uniLabel(base), 30)); uniTxt.setText(uniLabel(base)); uniTxt.setTextColor(Ui.INK); }));
 
         final Ui.Field user = new Ui.Field(this, R.drawable.i_person, "اسم المستخدم الجامعي", Ui.TEXT);
         final Ui.Field pass = new Ui.Field(this, R.drawable.i_lock, "كلمة المرور", Ui.PASS);
@@ -172,6 +175,7 @@ public class MainActivity extends Activity {
                 try {
                     m.login(base, u, pw);
                     st.put("lastSite", base);
+                    st.register();
                     ui.post(() -> { mo = m; showMain(); });
                 } catch (Exception e) {
                     final String w = Moodle.why(e);
@@ -206,7 +210,7 @@ public class MainActivity extends Activity {
             LinearLayout r = Ui.row(this);
             r.setBackground(Ui.ripple(this, Ui.CARD, 0x1A143326, 16));
             r.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
-            r.addView(Ui.badge(this, x[0], 42));
+            r.addView(Ui.uniLogo(this, x[1], x[0], 42));
             LinearLayout t = Ui.col(this);
             t.addView(Ui.tv(this, x[0], 15, Ui.INK, true));
             t.addView(Ui.tv(this, x[1].replace("https://", ""), 12, Ui.MUTED, false));
@@ -237,6 +241,7 @@ public class MainActivity extends Activity {
     // الشاشة الرئيسية
     // =====================================================================
     void showMain() {
+        if (st.get("acct") == null) st.register();
         io.execute(() -> { Update.check(this, false); });
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(L.dir());
@@ -578,7 +583,7 @@ public class MainActivity extends Activity {
         }
         Ui.add(c, tiles, 16);
         Ui.add(c, Ui.tv(this, Ui.fmt(ts, "EEEE d MMMM، HH:mm"), 13, Ui.INK, true), 12);
-        c.setOnClickListener(x -> open(e.optString("url")));
+        c.setOnClickListener(x -> taskSheet(e));
         return c;
     }
 
@@ -602,7 +607,7 @@ public class MainActivity extends Activity {
         t.addView(when); Ui.margin(when, 0, 3, 0, 0);
         c.addView(t, tl);
         c.addView(Ui.chip(this, isLate ? Ui.ago(ts) : Ui.rel(ts), col, (col & 0x00FFFFFF) | 0x1F000000));
-        c.setOnClickListener(x -> open(e.optString("url")));
+        c.setOnClickListener(x -> taskSheet(e));
         return c;
     }
 
@@ -632,9 +637,82 @@ public class MainActivity extends Activity {
         JSONArray o = new JSONArray();
         long now = System.currentTimeMillis() / 1000;
         if (ev == null) return o;
-        if (late) { for (int i = ev.length() - 1; i >= 0; i--) if (ev.optJSONObject(i).optLong("timesort") < now) o.put(ev.optJSONObject(i)); }
-        else for (int i = 0; i < ev.length(); i++) if (ev.optJSONObject(i).optLong("timesort") >= now) o.put(ev.optJSONObject(i));
+        if (late) { for (int i = ev.length() - 1; i >= 0; i--) if (ev.optJSONObject(i).optLong("timesort") < now && !st.isDone(Store.evKey(ev.optJSONObject(i)))) o.put(ev.optJSONObject(i)); }
+        else for (int i = 0; i < ev.length(); i++) if (ev.optJSONObject(i).optLong("timesort") >= now && !st.isDone(Store.evKey(ev.optJSONObject(i)))) o.put(ev.optJSONObject(i));
         return o;
+    }
+
+    JSONArray doneList(JSONArray ev) {
+        JSONArray o = new JSONArray();
+        for (int i = ev == null ? -1 : ev.length() - 1; i >= 0; i--) if (st.isDone(Store.evKey(ev.optJSONObject(i)))) o.put(ev.optJSONObject(i));
+        return o;
+    }
+
+    void afterDoneChange() {
+        Reminders.schedule(this, st.get("c_events") == null ? "{}" : st.get("c_events"));
+        Widget.refresh(this);
+        render(false);
+    }
+
+    void remindAt(JSONObject e, long at) {
+        String key = Store.evKey(e);
+        Reminders.set(this, at, (key + "snz" + at).hashCode(), new Intent(this, AlarmReceiver.class).setAction("remind")
+                .putExtra("t", L.t("تذكير")).putExtra("x", e.optString("name")).putExtra("id", (key + "snz" + at).hashCode()).putExtra("key", key));
+        android.widget.Toast.makeText(this, L.t("تمام، رح أذكّرك"), android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** نافذة المهمة: فتح، تسليم من الجوال، تم، وتذكير مخصّص. */
+    void taskSheet(final JSONObject e) {
+        final String key = Store.evKey(e);
+        final boolean done = st.isDone(key);
+        final long ts = e.optLong("timesort");
+        final boolean isLate = ts < System.currentTimeMillis() / 1000;
+        final String url = e.optString("url");
+        LinearLayout c = Ui.col(this);
+        c.addView(Ui.tv(this, android.text.Html.fromHtml(e.optString("name")).toString(), 18, Ui.INK, true));
+        JSONObject co = e.optJSONObject("course");
+        if (co != null) Ui.add(c, Ui.tv(this, co.optString("fullname"), 13, Ui.MUTED, false), 4);
+        Ui.add(c, Ui.tv(this, Ui.fmt(ts, "EEEE d MMMM، h:mm a") + "  ·  " + (isLate ? Ui.ago(ts) : Ui.rel(ts)), 13, isLate ? Ui.DANGER : Ui.ACCENT, true), 8);
+        final Dialog[] d = new Dialog[1];
+        if (url.contains("/mod/assign/") && !done) {
+            TextView sb = Ui.button(this, "سلّم من الجوال", true);
+            sb.setOnClickListener(v -> { d[0].dismiss(); open(url + (url.contains("?") ? "&" : "?") + "action=editsubmission"); });
+            Ui.add(c, sb, 16);
+        }
+        TextView ob = Ui.button(this, "فتح في المتصفح الداخلي", false);
+        ob.setOnClickListener(v -> { d[0].dismiss(); open(url); });
+        Ui.add(c, ob, 10);
+        TextView db = Ui.button(this, done ? "رجّعها للقائمة" : "تم ✓ خلّصتها", false);
+        db.setOnClickListener(v -> { d[0].dismiss(); st.setDone(key, !done); afterDoneChange(); });
+        Ui.add(c, db, 10);
+        if (!done && !isLate) {
+            Ui.add(c, Ui.tv(this, "ذكّرني", 13, Ui.MUTED, true), 16);
+            LinearLayout rr = Ui.row(this);
+            String[] lb = {"بعد ساعة", "الليلة 8م", "بكرة 8ص"};
+            for (int i = 0; i < 3; i++) {
+                final int k = i;
+                TextView t = Ui.tv(this, lb[i], 13, Ui.INK, true);
+                t.setGravity(Gravity.CENTER);
+                t.setBackground(Ui.ripple(this, Ui.SAND, 0x1A143326, 12));
+                t.setPadding(Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12));
+                t.setOnClickListener(v -> {
+                    java.util.Calendar cal = java.util.Calendar.getInstance();
+                    long at;
+                    if (k == 0) at = System.currentTimeMillis() + 3600_000L;
+                    else {
+                        cal.set(java.util.Calendar.HOUR_OF_DAY, k == 1 ? 20 : 8); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 0);
+                        if (k == 2 || cal.getTimeInMillis() <= System.currentTimeMillis()) cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+                        at = cal.getTimeInMillis();
+                    }
+                    d[0].dismiss();
+                    remindAt(e, at);
+                });
+                Ui.weight(rr, t, 1, k == 2 ? 0 : 8);
+            }
+            Ui.add(c, rr, 8);
+        }
+        d[0] = Ui.sheet(this, c);
+        d[0].show();
     }
 
     // ---------- المهام ----------
@@ -642,9 +720,14 @@ public class MainActivity extends Activity {
         pageTitle("المهام", "مرتبة حسب الأقرب، وتذكير قبل بيوم وبساعتين");
         JSONArray all = cached("events", "events");
         if (all == null) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 4), 18); return; }
-        final JSONArray open = split(all, false), late = split(all, true);
-        put(seg(new String[]{L.f("متاحة للتسليم ({0})", open.length()), L.f("فاتها التسليم ({0})", late.length())}, taskView,
+        final JSONArray open = split(all, false), late = split(all, true), dn = doneList(all);
+        put(seg(new String[]{L.f("متاحة ({0})", open.length()), L.f("فاتها ({0})", late.length()), L.f("منجزة ({0})", dn.length())}, taskView,
                 i -> { taskView = i; render(false); }), 14);
+        if (taskView == 2) {
+            if (dn.length() == 0) { put(emptyState("ما في واجبات منجزة", "اضغط على أي واجب واختر «تم» لتنقله هون"), 10); return; }
+            for (int i = 0; i < dn.length(); i++) put(eventRow(dn.optJSONObject(i)), 10);
+            return;
+        }
         if (taskView == 1) {
             if (late.length() == 0) { put(emptyState("ما في واجبات فائتة", "ما فاتك شي في آخر 45 يوم ✓"), 10); return; }
             put(Ui.tv(this, "واجبات انتهى موعدها ولسا ما انسلّمت. افتحها وشوف إذا بقي مجال للتسليم المتأخر.", 12, Ui.MUTED, false), 4);
@@ -767,7 +850,11 @@ public class MainActivity extends Activity {
             String gr = o.optString("g");
             int col = gradeColor(gr);
             c.addView(Ui.chip(this, gr.isEmpty() || gr.equals("-") ? "—" : gr, col, (col & 0x00FFFFFF) | 0x1F000000));
-            c.setOnClickListener(v -> open(o.optString("u")));
+            c.setOnClickListener(v -> {
+                String cid = Moodle.find(o.optString("u"), "[?&]id=(\\d+)");
+                if (cid != null) startActivity(new Intent(this, ToolActivity.class).putExtra("tool", "cgrades").putExtra("course", cid).putExtra("name", o.optString("c")));
+                else open(o.optString("u"));
+            });
             put(c, 10);
         }
     }
@@ -881,6 +968,34 @@ public class MainActivity extends Activity {
             put(rw, 10);
         }
 
+        put(Ui.tv(this, "حساباتي", 18, Ui.INK, true), 24);
+        LinearLayout ac = Ui.card(this);
+        JSONArray accts = st.accounts();
+        final String curId = st.get("acct");
+        for (int i = 0; i < accts.length(); i++) {
+            final JSONObject a = accts.optJSONObject(i);
+            final String id = a.optString("id");
+            LinearLayout ar = Ui.row(this);
+            ar.setBackground(Ui.ripple(this, Ui.CARD, 0x1A143326, 14));
+            ar.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+            String lab = a.optString("label").isEmpty() ? L.t("طالب") : a.optString("label");
+            ar.addView(Ui.uniLogo(this, a.optString("base"), lab, 40));
+            LinearLayout tx = Ui.col(this);
+            tx.addView(Ui.tv(this, lab, 14, Ui.INK, true));
+            TextView us = Ui.tv(this, uniLabel(a.optString("base")), 12, Ui.MUTED, false);
+            tx.addView(us);
+            LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(0, -2, 1);
+            xl.setMarginStart(Ui.dp(this, 12));
+            ar.addView(tx, xl);
+            if (id.equals(curId)) ar.addView(Ui.chip(this, L.t("الحالي"), Ui.WHITE, Ui.dark ? Ui.GREEN2 : Ui.GREEN));
+            else ar.setOnClickListener(v -> { st.switchTo(id); mo = new Moodle(st); banner = null; tab = 0; showMain(); });
+            Ui.add(ac, ar, i == 0 ? 0 : 2);
+        }
+        TextView addA = Ui.tv(this, "＋ إضافة حساب", 14, Ui.ACCENT, true);
+        addA.setOnClickListener(v -> { st.beginAdd(); mo = null; banner = null; showLogin(null); });
+        Ui.add(ac, addA, accts.length() == 0 ? 0 : 12);
+        put(ac, 10);
+
         put(Ui.tv(this, "الإعدادات", 18, Ui.INK, true), 24);
         LinearLayout set = Ui.card(this);
         set.addView(Ui.tv(this, "المظهر", 13, Ui.MUTED, true));
@@ -902,6 +1017,37 @@ public class MainActivity extends Activity {
         Ui.add(set, seg(new String[]{"مفعّلة", "متوقفة"}, on ? 0 : 1, i -> st.put("notify_new", i == 0 ? "1" : "0")), 8);
         TextView nh = Ui.tv(this, "درجة جديدة، واجب جديد، أو مادة جديدة", 12, Ui.MUTED, false);
         Ui.add(set, nh, 6);
+        Ui.add(set, Ui.tv(this, "وقت التذكير قبل التسليم", 13, Ui.MUTED, true), 16);
+        final int[] opts = {4320, 1440, 120, 30};
+        final String[] olb = {"3 أيام", "يوم", "ساعتين", "30 دقيقة"};
+        final java.util.Set<Integer> sel = new java.util.HashSet<>();
+        for (int x : Reminders.leads(st)) sel.add(x);
+        LinearLayout rr = Ui.row(this);
+        for (int i = 0; i < 4; i++) {
+            final int mins = opts[i];
+            final TextView rt = Ui.tv(this, olb[i], 13, Ui.INK, true);
+            rt.setGravity(Gravity.CENTER);
+            rt.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12));
+            final Runnable paint = () -> {
+                boolean on2 = sel.contains(mins);
+                rt.setBackground(Ui.rect(this, on2 ? (Ui.dark ? Ui.GREEN2 : Ui.GREEN) : Ui.SAND, 11));
+                rt.setTextColor(on2 ? Ui.WHITE : Ui.INK);
+            };
+            paint.run();
+            rt.setOnClickListener(v -> {
+                if (!sel.remove(mins)) sel.add(mins);
+                StringBuilder sb = new StringBuilder();
+                for (int o : opts) if (sel.contains(o)) sb.append(sb.length() > 0 ? "," : "").append(o);
+                st.put("rem", sb.length() == 0 ? "" : sb.toString());
+                paint.run();
+                Reminders.schedule(this, st.get("c_events") == null ? "{}" : st.get("c_events"));
+            });
+            Ui.weight(rr, rt, 1, i == 3 ? 0 : 6);
+        }
+        Ui.add(set, rr, 8);
+        TextView hb = Ui.tv(this, "ما وصلني تذكير؟ شوف الحل", 13, Ui.ACCENT, true);
+        hb.setOnClickListener(v -> tool("bg"));
+        Ui.add(set, hb, 14);
         put(set, 10);
 
         LinearLayout about = Ui.card(this);
@@ -940,13 +1086,34 @@ public class MainActivity extends Activity {
         out.setTextColor(Ui.DANGER);
         out.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22C8432F),
                 Ui.stroke(this, 0, Ui.DANGER, 16, 1.5f), null));
+        final boolean multi = st.accounts().length() > 1;
+        if (multi) out.setText(L.t("تسجيل الخروج من هذا الحساب"));
         out.setOnClickListener(v -> {
+            if (multi) {
+                st.removeCurrent();
+                mo = new Moodle(st);
+                banner = null;
+                tab = 0;
+                showMain();
+                return;
+            }
             st.wipe();
             mo = null;
             banner = null;
             showLogin(L.t("تم تسجيل الخروج، ومسحنا كل بيانات التطبيق من جوالك"));
         });
         put(out, 24);
+        if (multi) {
+            TextView all = Ui.tv(this, "مسح كل الحسابات وبيانات التطبيق", 13, Ui.DANGER, true);
+            all.setGravity(Gravity.CENTER);
+            all.setOnClickListener(v -> {
+                st.wipe();
+                mo = null;
+                banner = null;
+                showLogin(L.t("تم تسجيل الخروج، ومسحنا كل بيانات التطبيق من جوالك"));
+            });
+            put(all, 16);
+        }
         TextView foot = Ui.tv(this, "ثمرة · شغلنا بثمر · thamara.tech", 12, Ui.MUTED, false);
         foot.setGravity(Gravity.CENTER);
         put(foot, 18);

@@ -11,7 +11,18 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(final Context c, Intent i) {
         if ("remind".equals(i.getAction())) {
-            Reminders.notify(c, i.getIntExtra("id", 1), i.getStringExtra("t"), i.getStringExtra("x"));
+            String key = i.getStringExtra("key");
+            if (key != null && new Store(c).isDone(key)) return;
+            Reminders.notify(c, i.getIntExtra("id", 1), i.getStringExtra("t"), i.getStringExtra("x"), key);
+        } else if ("done".equals(i.getAction())) {
+            new Store(c).setDone(i.getStringExtra("key"), true);
+            ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(i.getIntExtra("id", 1));
+            Widget.refresh(c);
+        } else if ("snooze".equals(i.getAction())) {
+            int id = i.getIntExtra("id", 1);
+            ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id);
+            Reminders.set(c, System.currentTimeMillis() + 3600_000L, id, new Intent(c, AlarmReceiver.class).setAction("remind")
+                    .putExtra("t", i.getStringExtra("t")).putExtra("x", i.getStringExtra("x")).putExtra("id", id).putExtra("key", i.getStringExtra("key")));
         } else if ("poll".equals(i.getAction())) {
             final PendingResult pr = goAsync();
             new Thread(() -> {

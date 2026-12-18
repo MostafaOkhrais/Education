@@ -68,6 +68,7 @@ public class ShotsTest {
     }
 
     @Test public void login() throws Exception {
+        new Store(org.robolectric.RuntimeEnvironment.getApplication()).put("lastSite", "https://moodle.najah.edu");
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         shot(a, "00_login");
     }
@@ -138,6 +139,20 @@ public class ShotsTest {
         ToolActivity p = Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "predict")).setup().get();
         p.pe.setText("38"); p.pg.setText("3.2"); p.pcr.setText("60"); p.pnc.setText("15"); p.ptg.setText("3.5");
         shot(p, "41_predict");
+        st.put("c_cg_1", "[{\"n\":\"مبادئ البرمجة 1\",\"g\":\"88.5\",\"r\":\"0–100\",\"p\":\"88.50 %\",\"cat\":true},{\"n\":\"الواجب الأول\",\"g\":\"9\",\"r\":\"0–10\",\"p\":\"90.00 %\"},{\"n\":\"اختبار قصير 1\",\"g\":\"13\",\"r\":\"0–20\",\"p\":\"65.00 %\"},{\"n\":\"الامتحان النهائي\",\"g\":\"-\",\"r\":\"0–50\",\"p\":\"\"}]");
+        shot(Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "cgrades").putExtra("course", "1").putExtra("name", "مبادئ البرمجة 1")).setup().get(), "42_cgrades");
+        // حسابات متعددة + مهمة منجزة
+        st.register();
+        st.ap().edit().putString("list", "[{\"id\":\"https://moodle.iugaza.edu.ps|5\",\"label\":\"أحمد خليل\",\"base\":\"https://moodle.iugaza.edu.ps\"},{\"id\":\"https://moodle.unrwa.org/moodle|9\",\"label\":\"أحمد خليل\",\"base\":\"https://moodle.unrwa.org/moodle\"},{\"id\":\"https://moodle.najah.edu|3\",\"label\":\"أحمد\",\"base\":\"https://moodle.najah.edu\"}]").commit();
+        st.put("acct", "https://moodle.iugaza.edu.ps|5");
+        MainActivity.skipNetwork = true;
+        MainActivity mm = Robolectric.buildActivity(MainActivity.class).setup().get();
+        mm.tab = 4; mm.buildNav(); mm.render(false); shot(mm, "43_more_accounts");
+        mm.scroll.scrollTo(0, 1500); shot(mm, "43b_accounts"); mm.scroll.scrollTo(0, 99999); shot(mm, "44_more_bottom");
+        st.setDone("x", true);
+        org.json.JSONObject first = new org.json.JSONObject(st.get("c_events")).getJSONArray("events").getJSONObject(0);
+        st.setDone(Store.evKey(first), true);
+        mm.taskView = 2; mm.tab = 2; mm.buildNav(); mm.render(false); shot(mm, "45_tasks_done");
         // ودجت
         Widget.refresh(c);
     }

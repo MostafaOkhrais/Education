@@ -50,7 +50,7 @@ public class ToolActivity extends Activity {
         root.setLayoutDirection(L.dir());
         root.setBackgroundColor(Ui.BG);
         String title = "gpa".equals(mode) ? "حاسبة المعدل" : "countdown".equals(mode) ? "عدّاد الامتحانات"
-                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "predict".equals(mode) ? "كم أحتاج؟" : "course".equals(mode) ? getIntent().getStringExtra("name") : "حول ثمرة";
+                : "notes".equals(mode) ? "الملاحظات" : "search".equals(mode) ? "بحث بدون نت" : "privacy".equals(mode) ? "سياسة الخصوصية" : "predict".equals(mode) ? "كم أحتاج؟" : ("course".equals(mode) || "cgrades".equals(mode)) ? getIntent().getStringExtra("name") : "bg".equals(mode) ? "ما وصلني تذكير؟" : "حول ثمرة";
         if ("about".equals(mode)) { buildAbout(); setContentView(root); return; }
 
         LinearLayout bar = Ui.row(this);
@@ -85,6 +85,8 @@ public class ToolActivity extends Activity {
             case "privacy": privacy(); break;
             case "predict": predict(); break;
             case "course": course(); break;
+            case "cgrades": cgrades(); break;
+            case "bg": bg(); break;
             default: search();
         }
         for (int i = 0; i < Math.min(body.getChildCount(), 8); i++) Ui.rise(body.getChildAt(i), i * 40);
@@ -406,13 +408,23 @@ public class ToolActivity extends Activity {
             public void afterTextChanged(Editable e) { saved.setText(L.t("جاري الحفظ…")); ui.removeCallbacks(saveNow); ui.postDelayed(saveNow, 600); }
         });
         Ui.add(body, noteBox, 14);
+        TextView lec = Ui.button(this, "＋ محاضرة جديدة", false);
+        lec.setOnClickListener(v -> {
+            String h = "── " + L.t("محاضرة") + " " + Ui.fmt(System.currentTimeMillis() / 1000, "EEEE d MMMM") + " ──\n";
+            Editable ed = noteBox.getText();
+            if (ed.length() > 0 && !ed.toString().endsWith("\n\n")) ed.append(ed.toString().endsWith("\n") ? "\n" : "\n\n");
+            ed.append(h);
+            noteBox.requestFocus();
+            noteBox.setSelection(ed.length());
+        });
+        Ui.add(body, lec, 12);
     }
 
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(saveNow); saveNow.run(); }
 
     // ================= البحث =================
     void search() {
-        final Ui.Field q = new Ui.Field(this, R.drawable.i_search, "ابحث في موادك ومهامك وإشعاراتك وملاحظاتك", Ui.TEXT);
+        final Ui.Field q = new Ui.Field(this, R.drawable.i_search, "ابحث في موادك وملفاتها ومهامك وإشعاراتك وملاحظاتك", Ui.TEXT);
         Ui.add(body, q, 8);
         final LinearLayout out = Ui.col(this);
         Ui.add(body, out, 6);
@@ -436,6 +448,36 @@ public class ToolActivity extends Activity {
             n += hits(out, ql, q, "إشعار", R.drawable.i_bell, arr("c_notifs", "notifications"), "subject", "smallmessage");
             n += hits(out, ql, q, "درجة", R.drawable.i_chart, new JSONArray(st.get("c_grades") == null ? "[]" : st.get("c_grades")), "c", "g");
         } catch (Exception ignored) { }
+        for (String k : new java.util.ArrayList<>(st.p.getAll().keySet())) {
+            if (k.startsWith("c_course_")) {
+                try {
+                    String cn = courseName(k.substring(9));
+                    JSONArray secs = new JSONObject(st.get(k)).optJSONArray("sections");
+                    for (int i = 0; secs != null && i < secs.length(); i++) {
+                        JSONArray its = secs.getJSONObject(i).getJSONArray("items");
+                        for (int j = 0; j < its.length(); j++) {
+                            final JSONObject o = its.getJSONObject(j);
+                            if (o.optString("name").toLowerCase(Locale.ROOT).contains(ql) && n < 60) {
+                                nextClick = () -> startActivity(new Intent(this, WebActivity.class).putExtra("url", o.optString("url")));
+                                result(out, typeName(o.optString("type")), R.drawable.i_book, o.optString("name"), cn, q);
+                                n++;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) { }
+            }
+        }
+        try {
+            JSONArray dl = new JSONArray(st.get("dl") == null ? "[]" : st.get("dl"));
+            for (int i = dl.length() - 1; i >= 0; i--) {
+                final String nm = dl.getString(i);
+                if (nm.toLowerCase(Locale.ROOT).contains(ql)) {
+                    nextClick = () -> { try { startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)); } catch (Exception ignored) { } };
+                    result(out, "ملف محمّل", R.drawable.i_book, nm, null, q);
+                    n++;
+                }
+            }
+        } catch (Exception ignored) { }
         for (String k : st.p.getAll().keySet()) {
             if (k.startsWith("note_") && String.valueOf(st.get(k)).toLowerCase(Locale.ROOT).contains(ql)) {
                 result(out, "ملاحظة", R.drawable.i_edit, st.get(k), null, q);
@@ -443,6 +485,15 @@ public class ToolActivity extends Activity {
             }
         }
         if (n == 0) Ui.add(out, Ui.tv(this, L.f("ما لقيت شي لـ «{0}»", q), 14, Ui.MUTED, false), 18);
+    }
+
+    String courseName(String id) {
+        try {
+            JSONArray cs = arr("c_courses", "courses");
+            for (int i = 0; i < cs.length(); i++) if (id.equals(cs.getJSONObject(i).optString("id")))
+                return android.text.Html.fromHtml(cs.getJSONObject(i).optString("fullname")).toString();
+        } catch (Exception ignored) { }
+        return "";
     }
 
     void result(LinearLayout out, String kind, int ic, String title, String sub, String q) {
@@ -469,8 +520,11 @@ public class ToolActivity extends Activity {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(Ui.dp(this, 12));
         c.addView(t, tl);
+        if (nextClick != null) { final Runnable rr = nextClick; c.setOnClickListener(v -> rr.run()); nextClick = null; }
         Ui.add(out, c, 10);
     }
+
+    Runnable nextClick;
 
     static CharSequence highlight(String s, String q) {
         SpannableString sp = new SpannableString(s);
@@ -689,6 +743,73 @@ public class ToolActivity extends Activity {
         }).start();
     }
 
+    // ================= درجات المادة بالتفصيل =================
+    void cgrades() {
+        final String id = getIntent().getStringExtra("course");
+        courseBody = Ui.col(this);
+        Ui.add(body, courseBody, 0);
+        final String cached = st.get("c_cg_" + id);
+        courseHas = cached != null;
+        if (cached != null) drawCg(cached); else courseBody.addView(Ui.skeleton(this, 4));
+        final Moodle mo = new Moodle(st);
+        new Thread(() -> {
+            String err = null, out = null;
+            try { out = mo.courseGrades(id); } catch (Exception e) { err = Moodle.why(e); }
+            final String o = out, e2 = err;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (o != null) drawCg(o);
+                else if (!courseHas) { courseBody.removeAllViews(); courseBody.addView(msgCard(e2)); }
+            });
+        }).start();
+    }
+
+    void drawCg(String json) {
+        courseBody.removeAllViews();
+        try {
+            JSONArray a = new JSONArray(json);
+            if (a.length() == 0) { courseBody.addView(msgCard(L.t("ما لقيت تفاصيل درجات لهالمادة. ممكن الدكتور ما نشر الدرجات بعد."))); return; }
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                boolean cat = o.optBoolean("cat");
+                String g = o.optString("g"), rg = o.optString("r"), p = o.optString("p");
+                LinearLayout c = Ui.card(this);
+                LinearLayout top = Ui.row(this);
+                top.addView(Ui.tv(this, o.optString("n"), cat ? 15 : 14, cat ? Ui.ACCENT : Ui.INK, true), new LinearLayout.LayoutParams(0, -2, 1));
+                boolean has = !g.isEmpty() && !g.equals("-");
+                double pc = Double.NaN;
+                try { pc = Double.parseDouble(p.replaceAll("[^0-9.]", "")); } catch (Exception ignored) { }
+                int col = Double.isNaN(pc) ? Ui.MUTED : pc >= 85 ? Ui.OK : pc >= 60 ? Ui.WARN : Ui.DANGER;
+                top.addView(Ui.chip(this, has ? g : "—", col, (col & 0x00FFFFFF) | 0x24000000));
+                c.addView(top);
+                if (has) {
+                    String sub = (rg.isEmpty() ? "" : L.t("من") + " \u200E" + rg + "\u200E") + (p.isEmpty() ? "" : "  ·  \u200E" + p + "\u200E");
+                    if (!sub.isEmpty()) { TextView s = Ui.tv(this, sub, 12, Ui.MUTED, false); c.addView(s); Ui.margin(s, 0, 4, 0, 0); }
+                    if (!Double.isNaN(pc))
+                        Ui.add(c, new Ui.Bar(this, (float) Math.min(1, pc / 100), col), 10);
+                }
+                Ui.add(courseBody, c, i == 0 ? 0 : 10);
+                if (!Double.isNaN(pc)) { View bar = c.getChildAt(c.getChildCount() - 1); if (bar instanceof Ui.Bar) bar.getLayoutParams().height = Ui.dp(this, 7); }
+            }
+        } catch (Exception e) { courseBody.addView(msgCard(null)); }
+    }
+
+    // ================= ما وصلني تذكير؟ =================
+    void bg() {
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.tv(this, "بعض أنواع الجوالات (شاومي، هواوي، أوبو، سامسونج…) بتوقف التطبيقات في الخلفية لتوفير البطارية، وهيك التذكيرات ما بتوصل. جرّب هالخطوات:", 14, Ui.INK, false));
+        String[] steps = {"1. اسمح بالإشعارات للتطبيق.", "2. اختر «بدون قيود» أو «غير محسّن» في البطارية للتطبيق.",
+                "3. فعّل «التشغيل التلقائي» (Autostart) إن وُجد في إعدادات جوالك.", "4. ثبّت التطبيق في قائمة التطبيقات الأخيرة (قفل) إن كان جوالك بيغلقه."};
+        for (String x : steps) Ui.add(c, Ui.tv(this, x, 14, Ui.MUTED, false), 10);
+        Ui.add(body, c, 8);
+        TextView n = Ui.button(this, "إعدادات إشعارات التطبيق", true);
+        n.setOnClickListener(v -> { try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception ignored) { } });
+        Ui.add(body, n, 16);
+        TextView b = Ui.button(this, "إعدادات البطارية", false);
+        b.setOnClickListener(v -> { try { startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { } } });
+        Ui.add(body, b, 10);
+    }
+
     View msgCard(String t) {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.tv(this, t == null ? "تعذّر تحميل المادة" : t, 14, Ui.INK, false));
@@ -722,6 +843,17 @@ public class ToolActivity extends Activity {
     void drawCourse(String json, String id) {
         try {
             JSONArray secs = new JSONObject(json).optJSONArray("sections");
+            LinearLayout gb = Ui.card(this);
+            gb.setOrientation(LinearLayout.HORIZONTAL);
+            gb.setGravity(Gravity.CENTER_VERTICAL);
+            gb.addView(Ui.icon(this, R.drawable.i_chart, Ui.ACCENT, 22));
+            LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(0, -2, 1);
+            gl.setMarginStart(Ui.dp(this, 12));
+            gb.addView(Ui.tv(this, "درجاتي في هالمادة بالتفصيل", 15, Ui.INK, true), gl);
+            gb.addView(Ui.icon(this, R.drawable.i_chev, Ui.MUTED, 20));
+            gb.setOnClickListener(v -> startActivity(new Intent(this, ToolActivity.class).putExtra("tool", "cgrades")
+                    .putExtra("course", id).putExtra("name", getIntent().getStringExtra("name"))));
+            Ui.add(courseBody, gb, 4);
             if (secs == null || secs.length() == 0) {
                 courseBody.addView(msgCard(L.t("ما قدرت أقرأ محتوى المادة هون. افتحها في المتصفح من الزر تحت.")));
             }
@@ -765,11 +897,11 @@ public class ToolActivity extends Activity {
             {"ما هو التطبيق", "ثمرة تطبيق مجاني يعرض بياناتك من موقع مودل الخاص بجامعتك: المواد والمهام والدرجات والإشعارات. هو غير تابع لـ Moodle ولا لأي جامعة."},
             {"ما الذي نجمعه", "لا نجمع أي بيانات عنك. ما في حسابات عندنا، وما في خادم وسيط، وما في إعلانات ولا أدوات تتبع أو تحليلات."},
             {"كلمة المرور", "تُرسل كلمة المرور إلى موقع جامعتك مباشرة عبر اتصال مشفّر (HTTPS) لتسجيل الدخول فقط، ولا تُحفظ على جوالك ولا في أي مكان."},
-            {"ما يُحفظ على جوالك", "بعد الدخول يُحفظ على جوالك فقط: جلسة الدخول (كوكيز الجامعة)، ونسخة من مواديك ومهامك ودرجاتك وإشعاراتك لعرضها بدون نت، وملاحظاتك وعدّاداتك وحسابات المعدل وتفضيلاتك (المظهر واللغة). كل ذلك داخل مساحة التطبيق الخاصة ولا يُرسل لأي جهة."},
+            {"ما يُحفظ على جوالك", "بعد الدخول يُحفظ على جوالك فقط: جلسة الدخول (كوكيز الجامعة)، ونسخة من مواديك ومهامك ودرجاتك وإشعاراتك لعرضها بدون نت، وملاحظاتك، والواجبات اللي علّمتها «تم»، وأسماء الملفات اللي نزّلتها، وعدّاداتك وحسابات المعدل وتفضيلاتك (المظهر واللغة وأوقات التذكير). إذا أضفت أكثر من حساب، تُحفظ جلسة كل حساب وبياناته منفصلة على جوالك. كل ذلك داخل مساحة التطبيق الخاصة ولا يُرسل لأي جهة."},
             {"الاتصال بالإنترنت", "يتصل التطبيق بموقع جامعتك، وبموقعنا thamara.tech لفحص وجود تحديث فقط (يقرأ ملفاً عاماً صغيراً ولا يرسل أي معلومة عنك). لا يتصل بأي خادم آخر."},
-            {"الإشعارات والتذكيرات", "تُجدول التذكيرات (قبل موعد التسليم بيوم وبساعتين) محلياً على جوالك، ويفحص التطبيق الإشعارات الجديدة دورياً من موقع جامعتك. يمكنك إيقافها من إعدادات النظام."},
+            {"الإشعارات والتذكيرات", "تُجدول التذكيرات (قبل موعد التسليم بالأوقات اللي تختارها) محلياً على جوالك، ويفحص التطبيق الجديد دورياً من موقع جامعتك للحساب الحالي. يمكنك إيقافها من إعدادات التطبيق أو النظام."},
             {"الأذونات", "الإنترنت (للاتصال بالجامعة)، الإشعارات (للتذكيرات)، والتشغيل بعد إعادة التشغيل (لإعادة جدولة التذكيرات)."},
-            {"حذف بياناتك", "من «المزيد» ثم «تسجيل الخروج ومسح بيانات التطبيق» تُمسح كل البيانات المحفوظة والتذكيرات والكوكيز فوراً. وحذف التطبيق يمسح كل شيء أيضاً."},
+            {"حذف بياناتك", "من «المزيد» يمكنك تسجيل الخروج من حساب واحد (فتُمسح بياناته فقط)، أو «مسح كل الحسابات وبيانات التطبيق» فتُمسح كل البيانات والتذكيرات والكوكيز فوراً. وحذف التطبيق يمسح كل شيء أيضاً."},
             {"الأطفال", "التطبيق موجّه لطلبة الجامعات ولا يجمع بيانات من أحد."},
             {"التغييرات والتواصل", "إذا تغيّرت هذه السياسة سننشر النسخة الجديدة في التطبيق وعلى thamara.tech. للتواصل: عبر موقعنا thamara.tech."}};
         for (int i = 0; i < sec.length; i++) {

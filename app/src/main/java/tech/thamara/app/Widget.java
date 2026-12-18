@@ -35,7 +35,7 @@ public class Widget extends AppWidgetProvider {
             String raw = st.loggedIn() ? st.get("c_events") : null;
             if (raw != null) {
                 JSONArray ev = new JSONObject(raw).optJSONArray("events");
-                for (int i = 0; ev != null && i < ev.length(); i++) if (ev.getJSONObject(i).optLong("timesort") > now) up.add(ev.getJSONObject(i));
+                for (int i = 0; ev != null && i < ev.length(); i++) if (ev.getJSONObject(i).optLong("timesort") > now && !new Store(c).isDone(Store.evKey(ev.getJSONObject(i)))) up.add(ev.getJSONObject(i));
             }
             for (int i = 0; i < 3; i++) {
                 if (i < up.size()) {

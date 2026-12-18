@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.2.0.apk",
-  "notes_ar": "تبويب المهام صار فيه «متاحة للتسليم» و«فاتها التسليم» مع تنبيه بالواجبات الفائتة",
-  "notes_en": "Tasks now split into Open and Overdue assignments, with an overdue alert on the home screen"
+  "versionCode": 4,
+  "versionName": "1.3.0",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.3.0.apk",
+  "notes_ar": "حسابات متعددة، شعارات الجامعات وإضافة الأونروا، تسليم الواجبات من الجوال، تذكيرات ذكية (تم/غفوة/أوقات مخصصة)، درجات المواد بالتفصيل، وبحث في ملفات المواد",
+  "notes_en": "Multiple accounts, university logos and UNRWA, submit assignments from your phone, smart reminders (done/snooze/custom times), detailed course grades, and search in course files"
 }

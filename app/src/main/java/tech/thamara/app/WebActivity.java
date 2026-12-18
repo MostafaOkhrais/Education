@@ -54,7 +54,7 @@ public class WebActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        s.setAllowContentAccess(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -67,6 +67,13 @@ public class WebActivity extends Activity {
         });
         web.setWebChromeClient(new android.webkit.WebChromeClient() {
             @Override public void onProgressChanged(WebView v, int p) { bar.setProgress(p); }
+            // رفع ملف (تسليم واجب) من ملفات الجوال
+            @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams fp) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try { startActivityForResult(fp.createIntent(), 77); } catch (Exception e) { fileCb = null; return false; }
+                return true;
+            }
         });
         // التنزيل عبر مدير التنزيلات: يكمّل من المكان اللي وقف فيه ويعيد المحاولة تلقائياً
         web.setDownloadListener((u, ua, cd, mime, len) -> {
@@ -79,10 +86,24 @@ public class WebActivity extends Activity {
                 r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 r.setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, name);
                 ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
+                try {
+                    org.json.JSONArray dl = new org.json.JSONArray(st.get("dl") == null ? "[]" : st.get("dl")), n = new org.json.JSONArray();
+                    for (int i = Math.max(0, dl.length() - 199); i < dl.length(); i++) if (!name.equals(dl.getString(i))) n.put(dl.getString(i));
+                    st.put("dl", n.put(name).toString());
+                } catch (Exception ignored) { }
                 Toast.makeText(this, L.f("بدأ التنزيل: {0}", name), Toast.LENGTH_SHORT).show();
             } catch (Exception e) { Toast.makeText(this, L.t("تعذّر التنزيل"), Toast.LENGTH_SHORT).show(); }
         });
         web.loadUrl(url);
+    }
+
+    android.webkit.ValueCallback<Uri[]> fileCb;
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (req == 77 && fileCb != null) {
+            fileCb.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCb = null;
+        } else super.onActivityResult(req, res, data);
     }
 
     @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }

@@ -18,7 +18,21 @@ final class Reminders {
 
     static int flags() { return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0); }
 
-    static void notify(Context c, int id, String title, String text) {
+    static void notify(Context c, int id, String title, String text) { notify(c, id, title, text, null); }
+
+    static String lead(int min) { return min >= 4320 ? "تسليم بعد 3 أيام" : min >= 1440 ? "تسليم بعد يوم" : min >= 120 ? "تسليم بعد ساعتين" : "تسليم بعد نص ساعة"; }
+
+    /** أوقات التذكير المختارة (بالدقائق قبل الموعد). */
+    static int[] leads(Store st) {
+        String s = st.get("rem") == null ? "1440,120" : st.get("rem");
+        java.util.ArrayList<Integer> l = new java.util.ArrayList<>();
+        for (String x : s.split(",")) try { l.add(Integer.parseInt(x.trim())); } catch (Exception ignored) { }
+        int[] o = new int[l.size()];
+        for (int i = 0; i < o.length; i++) o[i] = l.get(i);
+        return o;
+    }
+
+    static void notify(Context c, int id, String title, String text, String key) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26)
             nm.createNotificationChannel(new NotificationChannel(CH, L.t("تذكيرات جامعتي ـ ثمرة"), NotificationManager.IMPORTANCE_HIGH));
@@ -27,10 +41,17 @@ final class Reminders {
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(pi);
         if (Build.VERSION.SDK_INT >= 21) b.setColor(Ui.GREEN);
+        if (key != null) {
+            b.addAction(0, L.t("تم ✓"), PendingIntent.getBroadcast(c, id * 31 + 1,
+                    new Intent(c, AlarmReceiver.class).setAction("done").putExtra("key", key).putExtra("id", id), flags()));
+            b.addAction(0, L.t("غفوة ساعة"), PendingIntent.getBroadcast(c, id * 31 + 2,
+                    new Intent(c, AlarmReceiver.class).setAction("snooze").putExtra("key", key).putExtra("id", id)
+                            .putExtra("t", title).putExtra("x", text), flags()));
+        }
         nm.notify(id, b.build());
     }
 
-    private static void set(Context c, long at, int code, Intent i) {
+    static void set(Context c, long at, int code, Intent i) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         PendingIntent pi = PendingIntent.getBroadcast(c, code, i, flags());
         if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -49,12 +70,14 @@ final class Reminders {
                 JSONObject e = ev.getJSONObject(i);
                 long due = e.optLong("timesort") * 1000;
                 String name = e.optString("name");
-                for (int k = 0; k < 2; k++) {
-                    long at = due - (k == 0 ? 24L : 2L) * 3600_000L;
+                String key = Store.evKey(e);
+                if (st.isDone(key)) continue;
+                for (int mins : leads(st)) {
+                    long at = due - mins * 60_000L;
                     if (at <= now) continue;
-                    int code = (name + due + k).hashCode();
+                    int code = (name + due + mins).hashCode();
                     Intent in = new Intent(c, AlarmReceiver.class).setAction("remind")
-                            .putExtra("t", L.t(k == 0 ? "تسليم بعد يوم" : "تسليم بعد ساعتين")).putExtra("x", name).putExtra("id", code);
+                            .putExtra("t", L.t(lead(mins))).putExtra("x", name).putExtra("id", code).putExtra("key", key);
                     set(c, at, code, in);
                     codes.put(code);
                 }

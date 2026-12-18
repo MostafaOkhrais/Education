@@ -295,6 +295,42 @@ final class Moodle {
         return upcoming;
     }
 
+    /** درجات مادة بالتفصيل (كل واجب واختبار) من تقرير المستخدم. */
+    String courseGrades(String id) throws IOException {
+        Res r = req("GET", base + "/grade/report/user/index.php?id=" + enc(id), null, null);
+        if (!r.body.contains("logout.php")) throw new Expired();
+        String out = parseGradeItems(r.body);
+        st.put("c_cg_" + id, out);
+        st.putLong("t_cg_" + id, System.currentTimeMillis());
+        return out;
+    }
+
+    private static String gcell(String row, String col) {
+        Matcher m = Pattern.compile("<(?:td|th)[^>]*class=\"[^\"]*column-" + col + "[^\"]*\"[^>]*>(.*?)</(?:td|th)>", Pattern.DOTALL).matcher(row);
+        return m.find() ? strip(m.group(1)) : null;
+    }
+
+    /** يحلّل جدول التقرير إلى [{n,g,r,p,cat}]. */
+    static String parseGradeItems(String html) {
+        JSONArray out = new JSONArray();
+        try {
+            Matcher tm = Pattern.compile("(<table[^>]*user-grade.*?</table>)", Pattern.DOTALL).matcher(html);
+            String t = tm.find() ? tm.group(1) : null;
+            if (t == null) { Matcher g = Pattern.compile("(<table[^>]*generaltable.*?</table>)", Pattern.DOTALL).matcher(html); t = g.find() ? g.group(1) : null; }
+            if (t == null) return out.toString();
+            for (String row : t.split("<tr")) {
+                if (!row.contains("<td")) continue;
+                String n = gcell(row, "itemname");
+                if (n == null || n.isEmpty()) continue;
+                String g = gcell(row, "grade"), rg = gcell(row, "range"), p = gcell(row, "percentage");
+                JSONObject o = new JSONObject().put("n", n).put("g", g == null ? "" : g).put("r", rg == null ? "" : rg).put("p", p == null ? "" : p);
+                o.put("cat", row.contains("category") || row.contains("courseitem"));
+                out.put(o);
+            }
+        } catch (Exception ignored) { }
+        return out.toString();
+    }
+
     /** محتوى مادة: أقسام وأنشطة (ملفات، واجبات، اختبارات...) من صفحة المادة نفسها. */
     String course(String id) throws IOException {
         Res r = req("GET", base + "/course/view.php?id=" + enc(id), null, null);

@@ -19,6 +19,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -259,6 +260,26 @@ final class Ui {
             lp.setMarginStart(dp(c, 10));
             addView(e, lp);
         }
+    }
+
+    /** شعار الجامعة الرسمي إن توفّر، وإلا حرف أول داخل دائرة. المفتاح: الجزء الثاني من عنوان المودل (iugaza, najah…). */
+    static View uniLogo(Context c, String base, String label, int sizeDp) {
+        int res = 0;
+        try {
+            String[] h = java.net.URI.create(base).getHost().split("\\.");
+            if (h.length > 1) res = c.getResources().getIdentifier("uni_" + h[1], "drawable", c.getPackageName());
+        } catch (Exception ignored) { }
+        if (res == 0) return badge(c, label, sizeDp);
+        FrameLayout f = new FrameLayout(c);
+        f.setBackground(rect(c, WHITE, sizeDp / 3));
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(res);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int p = dp(c, sizeDp / 9 + 1);
+        iv.setPadding(p, p, p, p);
+        f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+        f.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        return f;
     }
 
     /** نافذة تنزلق من أسفل الشاشة. */
