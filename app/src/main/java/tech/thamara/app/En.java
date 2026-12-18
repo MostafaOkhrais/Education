@@ -3,6 +3,7 @@ package tech.thamara.app;
 /** ترجمة النصوص إلى الإنجليزية (المفتاح: النص العربي كما في الكود). */
 final class En {
     static final String[][] PAIRS = {
+        {"كلية فلسطين التقنية - دير البلح", "Palestine Technical College - Deir al-Balah"},
         {"متاحة ({0})", "Open ({0})"},
         {"فاتها ({0})", "Overdue ({0})"},
         {"منجزة ({0})", "Done ({0})"},
