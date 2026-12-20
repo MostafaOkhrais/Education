@@ -927,6 +927,7 @@ public class ToolActivity extends Activity {
                     if (st.hasDl(name)) { skipped++; continue; }
                     android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(android.net.Uri.parse(f));
                     if (tokenless(f)) r.addRequestHeader("Cookie", mo.cookieHeader());
+                    r.addRequestHeader("User-Agent", mo.ua != null ? mo.ua : Moodle.UA);
                     r.setTitle(name);
                     r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                     r.setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, name);

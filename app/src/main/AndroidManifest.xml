@@ -22,6 +22,8 @@
         </activity>
         <activity android:name=".WebActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".WebLoginActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".ToolActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

@@ -59,6 +59,8 @@ final class Ui {
 
     static final int[] PALETTE = {0xFF2F7D5B, 0xFFE37850, 0xFF3F6FA8, 0xFF8A5CA8, 0xFFC59A2B, 0xFF2A8C8C};
     static final int TEXT = InputType.TYPE_CLASS_TEXT;
+    // اسم المستخدم: بدون تصحيح تلقائي ولا حرف كبير ولا مسافة زيادة
+    static final int USER = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     static final int PASS = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
     static final int DEC = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
     static final int MULTI = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;

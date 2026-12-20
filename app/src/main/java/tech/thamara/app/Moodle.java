@@ -24,10 +24,12 @@ import javax.net.ssl.SSLException;
 final class Moodle {
     static final class Expired extends IOException { Expired() { super("انتهت الجلسة"); } }
     static final class BadLogin extends IOException { BadLogin(String m) { super(m); } }
+    static final class Blocked extends IOException { Blocked() { super("موقع الجامعة محمي بتحقق Cloudflare"); } }
     static final class Res { int code; String body = ""; String url; }
+    static final String UA = "Mozilla/5.0 (Linux; Android 10) Thamara/1.0";
 
     final Store st;
-    String base, sesskey, tok;
+    String base, sesskey, tok, ua;
     long uid;
     private final Map<String, String> jar = new LinkedHashMap<>();
 
@@ -36,6 +38,7 @@ final class Moodle {
         base = st.get("base");
         sesskey = st.get("sesskey");
         tok = st.get("tok");
+        ua = st.get("ua");
         uid = st.getLong("uid");
         String c = st.get("jar");
         if (c != null) for (String kv : c.split("; ")) {
@@ -69,6 +72,7 @@ final class Moodle {
         st.put("base", base);
         st.put("sesskey", sesskey);
         st.put("tok", tok);
+        st.put("ua", ua);
         st.putLong("uid", uid);
         st.put("jar", cookieHeader());
     }
@@ -96,7 +100,7 @@ final class Moodle {
             c.setConnectTimeout(15000);
             c.setReadTimeout(25000);
             c.setRequestMethod(method);
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) Thamara/1.0");
+            c.setRequestProperty("User-Agent", ua != null ? ua : UA);
             c.setRequestProperty("Accept-Language", "ar,en;q=0.8");
             if (u.getHost().equalsIgnoreCase(host) && !jar.isEmpty()) c.setRequestProperty("Cookie", cookieHeader());
             if (body != null && method.equals("POST")) {
@@ -137,6 +141,7 @@ final class Moodle {
                 in.close();
             }
             c.disconnect();
+            if ((code == 403 || code == 503) && r.body.contains("challenges.cloudflare.com")) throw new Blocked();
             return r;
         }
         throw new IOException("تحويلات كثيرة");
@@ -154,6 +159,7 @@ final class Moodle {
     // رسالة الخطأ بالعربي
     static String why(Exception e) {
         if (e instanceof BadLogin) return L.t(e.getMessage());
+        if (e instanceof Blocked) return L.t("موقع الجامعة محمي بتحقق أمني، سجّل دخولك من صفحة الجامعة (الرابط تحت زر الدخول)");
         if (e instanceof Expired) return L.t("انتهت الجلسة، سجّل دخولك من جديد");
         if (e instanceof UnknownHostException) return L.t("ما قدرت أوصل لموقع الجامعة. تأكد من النت ومن عنوان الموقع");
         if (e instanceof SocketTimeoutException) return L.t("النت ضعيف والموقع ما رد. جرّب بعد شوي");
@@ -165,6 +171,8 @@ final class Moodle {
     void login(String site, String user, String pass) throws IOException {
         base = site;
         tok = null;
+        ua = null;
+        user = cleanUser(user);
         jar.clear();
         Res p = req("GET", base + "/login/index.php", null, null);
         String tok = find(p.body, "name=\"logintoken\"\\s+value=\"([^\"]*)\"");
@@ -175,8 +183,13 @@ final class Moodle {
         String sk = find(r.body, "\"sesskey\":\"(\\w+)\"");
         if (sk == null) sk = find(r.body, "logout\\.php\\?sesskey=(\\w+)");
         if (sk == null || r.body.contains("loginerrormessage")) {
-            throw new BadLogin(r.body.contains("loginerrormessage") || r.body.contains("name=\"logintoken\"")
-                    ? "اسم المستخدم أو كلمة المرور غير صحيحة" : "ما قدرت أتعرف على صفحة الجامعة. تأكد من العنوان");
+            boolean bad = r.body.contains("loginerrormessage") || r.body.contains("name=\"logintoken\"");
+            String why = find(r.body, "alert-danger[^>]*>\\s*([^<]{4,200})<");
+            why = why == null ? "" : strip(why);
+            // لو رد الجامعة غير رسالة كلمة السر المعتادة (مثلاً الجلسة انتهت) نعرضه
+            throw new BadLogin(!bad ? "ما قدرت أتعرف على صفحة الجامعة. تأكد من العنوان"
+                    : why.isEmpty() || why.contains("كلمة") || why.toLowerCase().contains("password") ? "اسم المستخدم أو كلمة المرور غير صحيحة"
+                    : "رد الجامعة: " + why);
         }
         sesskey = sk;
         String nm = find(r.body, "class=\"usertext[^\"]*\"[^>]*>([^<]+)<");
@@ -184,6 +197,43 @@ final class Moodle {
         String id = find(r.body, "\"userId\":(\\d+)");
         if (id == null) id = find(r.body, "data-userid=\"(\\d+)\"");
         uid = id == null ? 0 : Long.parseLong(id);
+        save();
+    }
+
+
+    // بنوحّد اسم المستخدم: أرقام عربية/فارسية لإنجليزية، وبنشيل المسافات والرموز الخفية
+    static String cleanUser(String u) {
+        StringBuilder b = new StringBuilder();
+        for (char ch : u.toCharArray()) {
+            if (ch >= '\u0660' && ch <= '\u0669') b.append((char) ('0' + ch - '\u0660'));
+            else if (ch >= '\u06F0' && ch <= '\u06F9') b.append((char) ('0' + ch - '\u06F0'));
+            else if (ch == '\u200E' || ch == '\u200F' || ch == '\u200B' || ch == '\uFEFF' || ch == '\u00A0' || ch == '\u202A' || ch == '\u202C') continue;
+            else b.append(ch);
+        }
+        return b.toString().trim();
+    }
+
+    // الدخول من صفحة الجامعة نفسها (WebView): بناخد الكوكيز والـ User-Agent ونكمل منهم
+    void loginWithCookies(String site, String cookies, String agent) throws IOException {
+        base = site;
+        tok = null;
+        ua = agent;
+        jar.clear();
+        for (String kv : cookies.split(";\\s*")) {
+            int i = kv.indexOf('=');
+            if (i > 0) jar.put(kv.substring(0, i).trim(), kv.substring(i + 1).trim());
+        }
+        Res r = req("GET", base + "/my/", null, null);
+        String sk = find(r.body, "\"sesskey\":\"(\\w+)\"");
+        if (sk == null) sk = find(r.body, "logout\\.php\\?sesskey=(\\w+)");
+        if (sk == null || !r.body.contains("logout.php")) throw new BadLogin("ما قدرت أتأكد من دخولك. كمّل الدخول من صفحة الجامعة للآخر وجرّب مرة ثانية");
+        sesskey = sk;
+        String nm = find(r.body, "class=\"usertext[^\"]*\"[^>]*>([^<]+)<");
+        if (nm != null) st.put("name", android.text.Html.fromHtml(nm).toString().trim());
+        String id = find(r.body, "\"userId\":(\\d+)");
+        if (id == null) id = find(r.body, "data-userid=\"(\\d+)\"");
+        uid = id == null ? 0 : Long.parseLong(id);
+        st.put("ua", ua);
         save();
     }
 
@@ -211,6 +261,8 @@ final class Moodle {
     // بنستعمله لو صفحة الدخول العادية ما اشتغلت، أو لو الطالب اختاره
     void loginToken(String site, String user, String pass) throws IOException {
         base = site;
+        ua = null;
+        user = cleanUser(user);
         jar.clear();
         Res r = req("POST", base + "/login/token.php",
                 "username=" + enc(user) + "&password=" + enc(pass) + "&service=moodle_mobile_app", "application/x-www-form-urlencoded");
@@ -426,7 +478,7 @@ final class Moodle {
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(25000);
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) Thamara/1.0");
+                c.setRequestProperty("User-Agent", ua != null ? ua : UA);
                 if (!jar.isEmpty()) c.setRequestProperty("Cookie", cookieHeader());
                 int code = c.getResponseCode();
                 String loc = c.getHeaderField("Location");

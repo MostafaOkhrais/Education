@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.4.0",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.4.0.apk",
-  "notes_ar": "تقويم الواجبات، إعلانات المواد مع إشعارات، تنزيل كل ملفات المادة، ودجتين جداد، ودخول بديل عبر Moodle Mobile",
-  "notes_en": "Assignments calendar, course announcements with notifications, download all course files, two new widgets, and alternative Moodle Mobile sign-in"
+  "versionCode": 7,
+  "versionName": "1.4.1",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.4.1.apk",
+  "notes_ar": "إصلاح تسجيل الدخول (الإسلامية والأقصى): تنظيف اسم المستخدم، والدخول من صفحة الجامعة نفسها",
+  "notes_en": "Sign-in fixes (IUG and Al-Aqsa): username cleanup and signing in from the university page itself"
 }

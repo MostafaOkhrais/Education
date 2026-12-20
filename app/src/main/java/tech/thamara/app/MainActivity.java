@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
         Ui.add(sheet, uniRow, 18);
         uniRow.setOnClickListener(v -> pickUni(base -> { chosenBase = base; logoSlot.removeAllViews(); logoSlot.addView(Ui.uniLogo(this, base, uniLabel(base), 30)); uniTxt.setText(uniLabel(base)); uniTxt.setTextColor(Ui.INK); }));
 
-        final Ui.Field user = new Ui.Field(this, R.drawable.i_person, "اسم المستخدم الجامعي", Ui.TEXT);
+        final Ui.Field user = new Ui.Field(this, R.drawable.i_person, "اسم المستخدم الجامعي", Ui.USER);
         final Ui.Field pass = new Ui.Field(this, R.drawable.i_lock, "كلمة المرور", Ui.PASS);
         Ui.add(sheet, user, 10);
         Ui.add(sheet, pass, 10);
@@ -184,13 +184,20 @@ public class MainActivity extends Activity {
         pl.setMarginStart(Ui.dp(this, 6));
         priv.addView(pt, pl);
         Ui.add(sheet, priv, 14);
-        final TextView alt = Ui.tv(this, "لو الدخول العادي ما اشتغل: جرّب الطريقة البديلة (Moodle Mobile)", 12, Ui.ACCENT, true);
+        final TextView alt = Ui.tv(this, "لو الدخول العادي ما اشتغل جرّب الدخول البديل بـ Moodle Mobile", 12, Ui.ACCENT, true);
         alt.setGravity(Gravity.CENTER);
         alt.setOnClickListener(v -> {
             altLogin = !altLogin;
-            alt.setText((altLogin ? "✓ " : "") + L.t("لو الدخول العادي ما اشتغل: جرّب الطريقة البديلة (Moodle Mobile)"));
+            alt.setText((altLogin ? "✓ " : "") + L.t("لو الدخول العادي ما اشتغل جرّب الدخول البديل بـ Moodle Mobile"));
         });
         Ui.add(sheet, alt, 12);
+        final TextView webLogin = Ui.tv(this, "مدخّل صح وما زبط؟ ادخل من صفحة الجامعة نفسها", 12, Ui.ACCENT, true);
+        webLogin.setGravity(Gravity.CENTER);
+        webLogin.setOnClickListener(v -> {
+            if (chosenBase == null) { showErr(err, "اختر جامعتك أولاً"); return; }
+            startWebLogin(Moodle.normalize(chosenBase));
+        });
+        Ui.add(sheet, webLogin, 10);
         col.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
 
         go.setOnClickListener(v -> {
@@ -218,7 +225,8 @@ public class MainActivity extends Activity {
                     ui.post(() -> { mo = m; showMain(); });
                 } catch (Exception e) {
                     final String w = Moodle.why(e);
-                    ui.post(() -> { showErr(err, w); go.setText(L.t("دخول")); go.setAlpha(1f); go.setEnabled(true); });
+                    final boolean blocked = e instanceof Moodle.Blocked;
+                    ui.post(() -> { if (blocked) startWebLogin(base); showErr(err, w); go.setText(L.t("دخول")); go.setAlpha(1f); go.setEnabled(true); });
                 }
             });
         });
@@ -227,6 +235,30 @@ public class MainActivity extends Activity {
         Ui.rise(name, 80);
         Ui.rise(tag, 140);
         Ui.rise(sheet, 200);
+    }
+
+    // الدخول من صفحة الجامعة (WebView) وبعدين بنكمل بالكوكيز
+    void startWebLogin(String base) {
+        startActivityForResult(new Intent(this, WebLoginActivity.class).putExtra("url", base), 88);
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 88 || res != RESULT_OK || data == null) return;
+        final String base = data.getStringExtra("base"), ck = data.getStringExtra("cookies"), ua = data.getStringExtra("ua");
+        if (base == null || ck == null) return;
+        io.execute(() -> {
+            Moodle m = new Moodle(st);
+            try {
+                m.loginWithCookies(base, ck, ua);
+                st.put("lastSite", base);
+                st.register();
+                ui.post(() -> { mo = m; showMain(); });
+            } catch (Exception e) {
+                final String w = Moodle.why(e);
+                ui.post(() -> showLogin(w));
+            }
+        });
     }
 
     void showErr(TextView t, String s) { t.setText(L.t(s)); t.setVisibility(View.VISIBLE); Ui.rise(t, 0); }
