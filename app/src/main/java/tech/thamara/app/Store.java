@@ -31,7 +31,7 @@ final class Store {
     boolean loggedIn() { return get("sesskey") != null && get("base") != null; }
 
     // حسابات متعددة: كل حساب لقطة محلية منفصلة، والإعدادات العامة مشتركة
-    static final Set<String> GLOBAL = new HashSet<>(Arrays.asList("lang", "theme", "notify_new", "upd", "upd_t", "rem"));
+    static final Set<String> GLOBAL = new HashSet<>(Arrays.asList("lang", "theme", "notify_new", "upd", "upd_t", "rem", "unis", "unis_t", "upd_n", "upd_shown", "expNotif", "crash"));
 
     SharedPreferences ap() { return ctx.getSharedPreferences("thamara_accts", Context.MODE_PRIVATE); }
 

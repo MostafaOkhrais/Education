@@ -35,6 +35,8 @@ apksigner verify app/build/outputs/apk/release/app-release.apk
 
 لو بدك تجبر الناس تحدّث (مثلاً لإصلاح مشكلة كبيرة) خلّي `minVersionCode` = رقم النسخة الجديدة، وهيك النافذة ما بتتسكّر عند النسخ الأقدم. خليه `0` للتحديث العادي.
 
+لإضافة جامعة أو لوقو بدون نسخة جديدة شوف [UNIVERSITIES.md](UNIVERSITIES.md).
+
 ## 5. بعد ما تخلّص
 
 ضيف سطر في `CHANGELOG.md` مع SHA-256 وارفع التعديلات.

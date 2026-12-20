@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
         sheet.addView(Ui.tv(this, "بنفس حسابك الجامعي في مودل", 13, Ui.MUTED, false));
         Ui.margin(sheet.getChildAt(1), 0, 4, 0, 0);
 
+        io.execute(() -> Unis.refresh(this, false));
         String last = st.get("lastSite");
         chosenBase = last;
         final LinearLayout uniRow = Ui.row(this);
@@ -285,7 +286,7 @@ public class MainActivity extends Activity {
 
     String uniLabel(String base) {
         if (base == null) return L.t("اختر جامعتك");
-        for (String[] u : UNIS) if (u[1].equals(base)) return L.t(u[0]);
+        for (String[] u : Unis.all(this)) if (u[1].equals(base)) return L.t(u[0]);
         return base.replace("https://", "");
     }
 
@@ -296,7 +297,7 @@ public class MainActivity extends Activity {
         c.addView(Ui.tv(this, "اختر جامعتك", 20, Ui.INK, true));
         final LinearLayout list = Ui.col(this);
         final Dialog[] dlg = new Dialog[1];
-        for (String[] u : UNIS) {
+        for (String[] u : Unis.all(this)) {
             final String[] x = u;
             LinearLayout r = Ui.row(this);
             r.setBackground(Ui.ripple(this, Ui.CARD, 0x1A143326, 16));

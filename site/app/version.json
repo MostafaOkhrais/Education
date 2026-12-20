@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
+  "versionCode": 10,
   "minVersionCode": 0,
-  "versionName": "1.5.0",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.5.0.apk",
-  "notes_ar": "إشعار ونافذة لما ينزل تحديث جديد، وتنزيله بضغطة، وزر «فحص التحديثات»",
-  "notes_en": "A notification and a pop-up when a new update is published, one-tap download, and a “Check for updates” button"
+  "versionName": "1.6.0",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.6.0.apk",
+  "notes_ar": "قائمة الجامعات بتتحدّث من الموقع (جامعات ولوقوهات جديدة بدون تحديث التطبيق)",
+  "notes_en": "The universities list now updates from our site (new universities and logos without an app update)"
 }

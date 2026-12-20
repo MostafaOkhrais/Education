@@ -271,11 +271,19 @@ final class Ui {
             String[] h = java.net.URI.create(base).getHost().split("\\.");
             if (h.length > 1) res = c.getResources().getIdentifier("uni_" + h[1], "drawable", c.getPackageName());
         } catch (Exception ignored) { }
-        if (res == 0) return badge(c, label, sizeDp);
+        android.graphics.Bitmap remote = null;
+        if (res == 0) {
+            // لوقو نزّلناه من موقعنا للجامعات الجديدة
+            try {
+                java.io.File lf = Unis.logoFile(c, base);
+                if (lf != null && lf.exists()) remote = android.graphics.BitmapFactory.decodeFile(lf.getPath());
+            } catch (Exception ignored) { }
+            if (remote == null) return badge(c, label, sizeDp);
+        }
         FrameLayout f = new FrameLayout(c);
         f.setBackground(rect(c, WHITE, sizeDp / 3));
         ImageView iv = new ImageView(c);
-        iv.setImageResource(res);
+        if (remote != null) iv.setImageBitmap(remote); else iv.setImageResource(res);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int p = dp(c, sizeDp / 9 + 1);
         iv.setPadding(p, p, p, p);

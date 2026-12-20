@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "universities": [
+    {
+      "name_ar": "الجامعة الإسلامية - غزة",
+      "name_en": "Islamic University of Gaza",
+      "url": "https://moodle.iugaza.edu.ps"
+    },
+    {
+      "name_ar": "جامعة الأزهر - غزة",
+      "name_en": "Al-Azhar University - Gaza",
+      "url": "https://moodle.alazhar.edu.ps"
+    },
+    {
+      "name_ar": "جامعة النجاح الوطنية",
+      "name_en": "An-Najah National University",
+      "url": "https://moodle.najah.edu"
+    },
+    {
+      "name_ar": "الكلية الجامعية للعلوم التطبيقية",
+      "name_en": "University College of Applied Sciences",
+      "url": "https://moodle.ucas.edu.ps"
+    },
+    {
+      "name_ar": "جامعة الأقصى (غير مؤكد)",
+      "name_en": "Al-Aqsa University (unconfirmed)",
+      "url": "https://moodle.alaqsa.edu.ps"
+    },
+    {
+      "name_ar": "الجامعة العربية الأمريكية (غير مؤكد)",
+      "name_en": "Arab American University (unconfirmed)",
+      "url": "https://moodle.aaup.edu"
+    },
+    {
+      "name_ar": "الأونروا · منصة التعلم (UNRWA)",
+      "name_en": "UNRWA Learning Platform",
+      "url": "https://moodle.unrwa.org/moodle"
+    },
+    {
+      "name_ar": "كلية فلسطين التقنية - دير البلح",
+      "name_en": "Palestine Technical College - Deir al-Balah",
+      "url": "https://moodle.ptcdb.edu.ps"
+    }
+  ]
+}

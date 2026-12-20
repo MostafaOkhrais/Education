@@ -44,6 +44,7 @@ final class Update {
                 String nt = j.optString(L.rtl ? "notes_ar" : "notes_en");
                 Reminders.notify(c, 97, L.f("تحديث جديد متوفر · {0}", j.optString("versionName")), nt.isEmpty() ? L.t("افتح التطبيق ونزّل النسخة الجديدة") : nt);
             }
+            Unis.refresh(c, false);
             return true;
         } catch (Exception e) { return false; }
     }
