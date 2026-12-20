@@ -1,0 +1,64 @@
+plugins { id 'com.android.application' }
+
+def clientId = project.findProperty('clientId') ?: 'YOUR_CLIENT_ID.apps.googleusercontent.com'
+// المخطط اللي بيرجع عليه جوجل بعد الدخول = Client ID مقلوب
+def oauthScheme = 'com.googleusercontent.apps.' + clientId.replace('.apps.googleusercontent.com', '')
+
+android {
+    namespace 'tech.thamara.classroom'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'tech.thamara.classroom'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+        buildConfigField 'String', 'CLIENT_ID', "\"${clientId}\""
+        manifestPlaceholders = [oauthScheme: oauthScheme]
+    }
+    buildFeatures { buildConfig true }
+    def ksFile = rootProject.file('../release/keystore.properties')
+    def ks = new Properties()
+    if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+    signingConfigs {
+        if (ksFile.exists()) {
+            release {
+                storeFile rootProject.file('../release/' + new File(ks['storeFile']).name)
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                systemProperty 'robolectric.offline', 'true'
+                systemProperty 'robolectric.dependency.dir', System.getProperty('robolectric.dir', "${rootDir}/.robolectric-deps")
+                systemProperty 'shots.dir', System.getProperty('shots.dir', 'build/shots')
+            }
+        }
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.11.1'
+}
