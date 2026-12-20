@@ -3,6 +3,18 @@ package tech.thamara.app;
 // ترجمة للإنجليزي (المفتاح هو النص العربي نفسه)
 final class En {
     static final String[][] PAIRS = {
+        {"افتح التطبيق ونزّل النسخة الجديدة", "Open the app and download the new version"},
+        {"بدأ تنزيل التحديث. لما يخلص اضغط على الإشعار وثبّته", "Update download started. When it finishes tap the notification to install"},
+        {"تحديث مطلوب", "Update required"},
+        {"في تحديث جديد", "A new update is available"},
+        {"النسخة {0}", "Version {0}"},
+        {"لازم تحدّث التطبيق عشان يكمل شغله", "You must update the app to keep using it"},
+        {"تنزيل الآن", "Download now"},
+        {"لاحقاً", "Later"},
+        {"فحص التحديثات", "Check for updates"},
+        {"جاري الفحص…", "Checking…"},
+        {"تعذّر فحص التحديثات، تأكد من النت", "Couldn't check for updates. Check your internet"},
+        {"أنت على آخر نسخة ✓", "You're on the latest version ✓"},
         {"انتهت جلستك", "Your session expired"},
         {"افتح التطبيق وسجّل دخولك من جديد عشان ترجع التذكيرات والتنبيهات", "Open the app and sign in again to get reminders and alerts back"},
         {"الإشعارات مقفلة", "Notifications are off"},

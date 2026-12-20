@@ -7,8 +7,8 @@ android {
         applicationId 'tech.thamara.jamiati'
         minSdk 21
         targetSdk 34
-        versionCode 8
-        versionName '1.4.2'
+        versionCode 9
+        versionName '1.5.0'
     }
     def ksFile = rootProject.file('release/keystore.properties')
     def ks = new Properties()

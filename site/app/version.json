@@ -1,7 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "1.4.2",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.4.2.apk",
-  "notes_ar": "تحسينات ثبات: ما نطلّعك من حسابك لو الموقع واقع، التذكيرات بتضل بعد التحديث، وتنبيهات لو الإشعارات مقفلة أو انتهت الجلسة",
-  "notes_en": "Stability fixes: no forced sign-out when the site is down, reminders survive app updates, and alerts when notifications are off or the session expired"
+  "versionCode": 9,
+  "minVersionCode": 0,
+  "versionName": "1.5.0",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.5.0.apk",
+  "notes_ar": "إشعار ونافذة لما ينزل تحديث جديد، وتنزيله بضغطة، وزر «فحص التحديثات»",
+  "notes_en": "A notification and a pop-up when a new update is published, one-tap download, and a “Check for updates” button"
 }

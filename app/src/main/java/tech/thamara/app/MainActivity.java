@@ -331,7 +331,7 @@ public class MainActivity extends Activity {
     // الشاشة الرئيسية
     void showMain() {
         if (st.get("acct") == null) st.register();
-        io.execute(() -> { Update.check(this, false); });
+        io.execute(() -> { Update.check(this, false); ui.post(() -> { if (!isDestroyed()) { maybeUpdateDialog(false); } }); });
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(L.dir());
         root.setBackgroundColor(Ui.BG);
@@ -1018,8 +1018,36 @@ public class MainActivity extends Activity {
         tl.setMarginStart(Ui.dp(this, 12));
         c.addView(t, tl);
         c.addView(Ui.tv(this, "تنزيل", 14, Ui.WHITE, true));
-        c.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u.optString("url")))));
+        c.setOnClickListener(v -> Update.download(this, u));
         return c;
+    }
+
+    // نافذة التحديث: مرة وحدة لكل نسخة، وإذا إجباري ما بتتسكّر
+    void maybeUpdateDialog(boolean always) {
+        final JSONObject u = Update.available(this);
+        if (u == null) return;
+        final boolean must = Update.mandatory(this);
+        int vc = u.optInt("versionCode");
+        if (!always && !must && st.getLong("upd_shown") == vc) return;
+        st.putLong("upd_shown", vc);
+        LinearLayout c = Ui.col(this);
+        c.addView(Ui.tv(this, must ? "تحديث مطلوب" : "في تحديث جديد", 20, Ui.INK, true));
+        Ui.add(c, Ui.tv(this, L.f("النسخة {0}", u.optString("versionName")), 13, Ui.TERRA_D, true), 4);
+        String nt = u.optString(L.rtl ? "notes_ar" : "notes_en");
+        if (!nt.isEmpty()) Ui.add(c, Ui.tv(this, nt, 14, Ui.INK, false), 12);
+        if (must) Ui.add(c, Ui.tv(this, "لازم تحدّث التطبيق عشان يكمل شغله", 13, Ui.DANGER, false), 10);
+        final Dialog[] d = new Dialog[1];
+        TextView go = Ui.button(this, "تنزيل الآن", true);
+        go.setOnClickListener(v -> { Update.download(this, u); if (!must) d[0].dismiss(); });
+        Ui.add(c, go, 16);
+        if (!must) {
+            TextView later = Ui.button(this, "لاحقاً", false);
+            later.setOnClickListener(v -> d[0].dismiss());
+            Ui.add(c, later, 8);
+        }
+        d[0] = Ui.sheet(this, c);
+        if (must) { d[0].setCancelable(false); d[0].setCanceledOnTouchOutside(false); }
+        d[0].show();
     }
 
     // المزيد
@@ -1210,6 +1238,21 @@ public class MainActivity extends Activity {
         ws.addView(Ui.icon(this, R.drawable.i_chev, Ui.MUTED, 20));
         ws.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://thamara.tech"))));
         put(ws, 10);
+        final TextView chk = Ui.button(this, "فحص التحديثات", false);
+        chk.setOnClickListener(v -> {
+            chk.setText(L.t("جاري الفحص…"));
+            io.execute(() -> {
+                final boolean ok = Update.check(this, true);
+                ui.post(() -> {
+                    if (isDestroyed()) return;
+                    chk.setText(L.t("فحص التحديثات"));
+                    if (!ok) android.widget.Toast.makeText(this, L.t("تعذّر فحص التحديثات، تأكد من النت"), android.widget.Toast.LENGTH_SHORT).show();
+                    else if (Update.available(this) == null) android.widget.Toast.makeText(this, L.t("أنت على آخر نسخة ✓"), android.widget.Toast.LENGTH_SHORT).show();
+                    else { render(false); maybeUpdateDialog(true); }
+                });
+            });
+        });
+        put(chk, 10);
 
         TextView out = Ui.button(this, "تسجيل الخروج ومسح بيانات التطبيق", false);
         out.setTextColor(Ui.DANGER);

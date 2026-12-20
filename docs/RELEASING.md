@@ -31,7 +31,9 @@ apksigner verify app/build/outputs/apk/release/app-release.apk
 1. ارفع الـ APK على `https://thamara.tech/app/`.
 2. عدّل `site/app/version.json` (`versionCode`, `versionName`, `url`, `notes_ar`, `notes_en`) وارفعه على `https://thamara.tech/app/version.json`.
 
-التطبيق بيفحص هاد الملف كل 12 ساعة، وبيطلع كرت تحديث لو `versionCode` فيه أكبر من اللي مثبّت. الرابط لازم يكون `https`.
+التطبيق بيفحص هاد الملف كل 3 ساعات، ولو `versionCode` فيه أكبر من اللي مثبّت بيطلع إشعار ونافذة (مرة لكل نسخة) وكرت بالصفحة الرئيسية. الرابط لازم يكون `https`.
+
+لو بدك تجبر الناس تحدّث (مثلاً لإصلاح مشكلة كبيرة) خلّي `minVersionCode` = رقم النسخة الجديدة، وهيك النافذة ما بتتسكّر عند النسخ الأقدم. خليه `0` للتحديث العادي.
 
 ## 5. بعد ما تخلّص
 
