@@ -40,6 +40,31 @@
       "name_ar": "كلية فلسطين التقنية - دير البلح",
       "name_en": "Palestine Technical College - Deir al-Balah",
       "url": "https://moodle.ptcdb.edu.ps"
+    },
+    {
+      "name_ar": "جامعة غزة",
+      "name_en": "Gaza University",
+      "url": "https://moodle.gu.edu.ps"
+    },
+    {
+      "name_ar": "جامعة الإسراء - غزة",
+      "name_en": "Israa University - Gaza",
+      "url": "https://moodle.israa.edu.ps"
+    },
+    {
+      "name_ar": "جامعة بيت لحم",
+      "name_en": "Bethlehem University",
+      "url": "https://eclass.bethlehem.edu"
+    },
+    {
+      "name_ar": "جامعة القدس - أبو ديس",
+      "name_en": "Al-Quds University - Abu Dis",
+      "url": "https://eclass.alquds.edu"
+    },
+    {
+      "name_ar": "جامعة بوليتكنك فلسطين - الخليل",
+      "name_en": "Palestine Polytechnic University - Hebron",
+      "url": "https://eclass.ppu.edu"
     }
   ]
 }

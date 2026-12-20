@@ -39,7 +39,12 @@ public class MainActivity extends Activity {
             {"جامعة الأقصى (غير مؤكد)", "https://moodle.alaqsa.edu.ps"},
             {"الجامعة العربية الأمريكية (غير مؤكد)", "https://moodle.aaup.edu"},
             {"الأونروا · منصة التعلم (UNRWA)", "https://moodle.unrwa.org/moodle"},
-            {"كلية فلسطين التقنية - دير البلح", "https://moodle.ptcdb.edu.ps"}};
+            {"كلية فلسطين التقنية - دير البلح", "https://moodle.ptcdb.edu.ps"},
+            {"جامعة غزة", "https://moodle.gu.edu.ps"},
+            {"جامعة الإسراء - غزة", "https://moodle.israa.edu.ps"},
+            {"جامعة بيت لحم", "https://eclass.bethlehem.edu"},
+            {"جامعة القدس - أبو ديس", "https://eclass.alquds.edu"},
+            {"جامعة بوليتكنك فلسطين - الخليل", "https://eclass.ppu.edu"}};
     static final String[] TABS = {"اليوم", "موادي", "المهام", "الدرجات", "المزيد"};
     static final int[] TAB_ICONS = {R.drawable.i_home, R.drawable.i_book, R.drawable.i_tasks, R.drawable.i_chart, R.drawable.i_grid};
 

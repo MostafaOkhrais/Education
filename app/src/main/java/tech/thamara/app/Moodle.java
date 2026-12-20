@@ -159,7 +159,7 @@ final class Moodle {
     // رسالة الخطأ بالعربي
     static String why(Exception e) {
         if (e instanceof BadLogin) return L.t(e.getMessage());
-        if (e instanceof Blocked) return L.t("موقع الجامعة محمي بتحقق أمني، سجّل دخولك من صفحة الجامعة (الرابط تحت زر الدخول)");
+        if (e instanceof Blocked) return L.t("موقع الجامعة بيطلب الدخول من صفحته (تحقق أمني أو دخول موحّد). كمّل من الصفحة اللي فتحت");
         if (e instanceof Expired) return L.t("انتهت الجلسة، سجّل دخولك من جديد");
         if (e instanceof UnknownHostException) return L.t("ما قدرت أوصل لموقع الجامعة. تأكد من النت ومن عنوان الموقع");
         if (e instanceof SocketTimeoutException) return L.t("النت ضعيف والموقع ما رد. جرّب بعد شوي");
@@ -175,6 +175,8 @@ final class Moodle {
         user = cleanUser(user);
         jar.clear();
         Res p = req("GET", base + "/login/index.php", null, null);
+        // لو الجامعة حوّلتنا لموقع دخول موحّد (SSO) ما بنقدر نسجّل من التطبيق مباشرة
+        if (p.url != null && !new URL(p.url).getHost().equalsIgnoreCase(new URL(base).getHost())) throw new Blocked();
         String tok = find(p.body, "name=\"logintoken\"\\s+value=\"([^\"]*)\"");
         String form = "username=" + enc(user) + "&password=" + enc(pass)
                 + (tok != null ? "&logintoken=" + enc(tok) : "") + "&anchor=";

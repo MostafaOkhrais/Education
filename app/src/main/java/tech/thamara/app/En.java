@@ -3,6 +3,11 @@ package tech.thamara.app;
 // ترجمة للإنجليزي (المفتاح هو النص العربي نفسه)
 final class En {
     static final String[][] PAIRS = {
+        {"جامعة غزة", "Gaza University"},
+        {"جامعة الإسراء - غزة", "Israa University - Gaza"},
+        {"جامعة بيت لحم", "Bethlehem University"},
+        {"جامعة القدس - أبو ديس", "Al-Quds University - Abu Dis"},
+        {"جامعة بوليتكنك فلسطين - الخليل", "Palestine Polytechnic University - Hebron"},
         {"افتح التطبيق ونزّل النسخة الجديدة", "Open the app and download the new version"},
         {"بدأ تنزيل التحديث. لما يخلص اضغط على الإشعار وثبّته", "Update download started. When it finishes tap the notification to install"},
         {"تحديث مطلوب", "Update required"},
@@ -28,7 +33,7 @@ final class En {
         {"موقع الجامعة مشغول أو واقع مؤقتاً ({0}). جرّب بعد شوي", "The university site is busy or down ({0}). Try again shortly"},
         {"مدخّل صح وما زبط؟ ادخل من صفحة الجامعة نفسها", "Entered it right and it failed? Sign in from the university page itself"},
         {"سجّل دخولك من صفحة الجامعة، ولما تفتح صفحتك الرئيسية التطبيق بيكمل لحاله", "Sign in on the university page; once your home page opens the app continues by itself"},
-        {"موقع الجامعة محمي بتحقق أمني، سجّل دخولك من صفحة الجامعة (الرابط تحت زر الدخول)", "The university site uses a security check. Sign in from the university page (link under the sign-in button)"},
+        {"موقع الجامعة بيطلب الدخول من صفحته (تحقق أمني أو دخول موحّد). كمّل من الصفحة اللي فتحت", "The university site needs you to sign in on its own page (security check or single sign-on). Continue on the page that opened"},
         {"ما قدرت أتأكد من دخولك. كمّل الدخول من صفحة الجامعة للآخر وجرّب مرة ثانية", "Couldn't confirm your sign-in. Finish signing in on the university page and try again"},
         {"لو الدخول العادي ما اشتغل جرّب الدخول البديل بـ Moodle Mobile", "If normal login fails, try the alternative sign-in via Moodle Mobile"},
         {"هالجامعة ما بتسمح بدخول تطبيقات الجوال، جرّب الدخول العادي", "This university doesn't allow mobile-app login. Try normal login"},

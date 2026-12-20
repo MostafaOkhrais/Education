@@ -56,7 +56,7 @@ public class WebLoginActivity extends Activity {
                 try {
                     Uri x = Uri.parse(u);
                     // لما نطلع من صفحات الدخول على نفس موقع الجامعة يعني دخل
-                    if (!done && host.equalsIgnoreCase(x.getHost()) && !u.contains("/login") && !u.contains("/challenge")) {
+                    if (!done && host.equalsIgnoreCase(x.getHost()) && !u.contains("/login") && !u.contains("/challenge") && !u.contains("/auth/")) {
                         String ck = CookieManager.getInstance().getCookie(u);
                         if (ck != null && ck.contains("MoodleSession")) {
                             done = true;
