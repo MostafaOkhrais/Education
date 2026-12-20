@@ -96,14 +96,40 @@ final class Classroom {
         return out;
     }
 
+    // مادة تعليمية: العنوان + أسماء المرفقات (ملف درايف، رابط، يوتيوب، فورم)
+    static Snap.Mat mat(Snap.Course c, JSONObject m) {
+        Snap.Mat x = new Snap.Mat();
+        x.cid = c.id;
+        x.course = c.name;
+        x.title = m.optString("title", "").trim();
+        if (x.title.isEmpty()) return null;
+        x.text = m.optString("description", "").trim();
+        if (x.text.length() > 300) x.text = x.text.substring(0, 300) + "…";
+        x.link = m.optString("alternateLink", c.link);
+        x.time = iso(m.optString("updateTime", m.optString("creationTime", "")));
+        JSONArray a = m.optJSONArray("materials");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            String t = "";
+            if (o.has("driveFile")) t = o.optJSONObject("driveFile").optJSONObject("driveFile").optString("title");
+            else if (o.has("link")) t = o.optJSONObject("link").optString("title", o.optJSONObject("link").optString("url"));
+            else if (o.has("youtubeVideo")) t = o.optJSONObject("youtubeVideo").optString("title");
+            else if (o.has("form")) t = o.optJSONObject("form").optString("title");
+            if (!t.isEmpty()) x.files.add(t);
+        }
+        return x;
+    }
+
     static final class PerCourse {
         Snap.Course course;
         List<Snap.Work> work = new ArrayList<>();
         List<Snap.Ann> ann = new ArrayList<>();
+        List<Snap.Mat> mat = new ArrayList<>();
         Exception error;
     }
 
-    static PerCourse fetchCourse(String token, Snap.Course c, long now) {
+    static PerCourse fetchCourse(String token, Snap.Course c, long now, boolean mats) {
         PerCourse r = new PerCourse();
         r.course = c;
         try {
@@ -114,8 +140,8 @@ final class Classroom {
             for (JSONObject w : cw) {
                 Snap.Work x = work(c, w, subs.get(w.optString("id")));
                 // المسلَّم القديم ما بيهمنا
-                if (x.done && x.due > 0 && x.due < now - 30 * 86400L) continue;
-                if (x.done && x.due == 0) continue;
+                // المسلَّم القديم بدون علامة ما بيهمنا (اللي إلو علامة بنحتفظ فيه للعلامات)
+                if (x.done && x.grade < 0 && (x.due == 0 || x.due < now - 30 * 86400L)) continue;
                 r.work.add(x);
             }
         } catch (Exception e) {
@@ -130,16 +156,25 @@ final class Classroom {
                 if (x != null && x.time > now - 45 * 86400L) r.ann.add(x);
             }
         } catch (Exception ignored) { }
+        if (mats) {
+            try {
+                for (JSONObject m : list(token, BASE + "courses/" + c.id + "/courseWorkMaterials?orderBy=updateTime%20desc", "courseWorkMaterial")) {
+                    Snap.Mat x = mat(c, m);
+                    if (x != null && r.mat.size() < 25) r.mat.add(x);
+                }
+            } catch (Exception ignored) { }
+        }
         return r;
     }
 
     // السحب الكامل. بيرمي استثناء لو الدخول نفسه فشل (401 أو المواد كلها فشلت)
-    static Snap fetch(android.content.Context ctx) throws Exception {
-        final String token = Auth.token(ctx);
+    static Snap fetch(Store st) throws Exception {
+        final String token = Auth.token(st);
+        final boolean mats = st.get("granted", "").contains("courseworkmaterials");
         final long now = System.currentTimeMillis() / 1000;
         Snap s = new Snap();
         s.t = System.currentTimeMillis();
-        s.email = new Store(ctx).get("email", "");
+        s.email = st.get("email", "");
         for (JSONObject j : list(token, BASE + "courses?courseStates=ACTIVE&studentId=me", "courses")) {
             Snap.Course c = new Snap.Course();
             c.id = j.optString("id");
@@ -151,20 +186,22 @@ final class Classroom {
         ExecutorService ex = Executors.newFixedThreadPool(4);
         try {
             List<Future<PerCourse>> fs = new ArrayList<>();
-            for (final Snap.Course c : s.courses) fs.add(ex.submit((Callable<PerCourse>) () -> fetchCourse(token, c, now)));
+            for (final Snap.Course c : s.courses) fs.add(ex.submit((Callable<PerCourse>) () -> fetchCourse(token, c, now, mats)));
             Exception first = null;
             for (Future<PerCourse> f : fs) {
                 PerCourse r = f.get();
                 if (r.error != null) { s.failed.add(r.course.name); if (first == null) first = r.error; continue; }
                 s.work.addAll(r.work);
                 s.ann.addAll(r.ann);
+                s.mat.addAll(r.mat);
             }
             if (!s.courses.isEmpty() && s.failed.size() == s.courses.size() && first != null) throw first;
         } finally {
             ex.shutdown();
         }
         java.util.Collections.sort(s.ann, (a, b) -> Long.compare(b.time, a.time));
-        s.save(ctx);
+        java.util.Collections.sort(s.mat, (a, b) -> Long.compare(b.time, a.time));
+        s.save(st);
         return s;
     }
 }

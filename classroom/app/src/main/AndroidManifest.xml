@@ -27,6 +27,15 @@
         </activity>
 
         <receiver android:name=".Remind$DailyReceiver" android:exported="false" />
+        <receiver android:name=".Remind$ItemReceiver" android:exported="false" />
+        <receiver android:name=".Widgets$Today" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info"/>
+        </receiver>
+        <receiver android:name=".Widgets$Next" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info"/>
+        </receiver>
         <receiver android:name=".Remind$BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

@@ -53,11 +53,23 @@ final class Ui {
         }
         Window w = a.getWindow();
         w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BG));
-        w.setStatusBarColor(0xFF143326);
-        w.setNavigationBarColor(dark ? 0xFF0C1411 : 0xFF143326);
+        w.setStatusBarColor(BG);
+        w.setNavigationBarColor(CARD);
+        int fl = w.getDecorView().getSystemUiVisibility();
+        w.getDecorView().setSystemUiVisibility(dark ? fl & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10)
+                : fl | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10);
     }
 
-    static final int[] PALETTE = {0xFF2F7D5B, 0xFFE37850, 0xFF3F6FA8, 0xFF8A5CA8, 0xFFC59A2B, 0xFF2A8C8C};
+    static final int[] PALETTE = {0xFF2F7D5B, 0xFFE37850, 0xFF3F6FA8, 0xFF8A5CA8, 0xFFC59A2B, 0xFF2A8C8C, 0xFFC4476B, 0xFF6B7A2F};
+
+    // لون المادة حسب ترتيبها
+    static int courseColor(int index) { return PALETTE[Math.abs(index) % PALETTE.length]; }
+
+    static int darken(int c, float f) {
+        return 0xFF000000 | ((int) (((c >> 16) & 0xFF) * f) << 16) | ((int) (((c >> 8) & 0xFF) * f) << 8) | (int) ((c & 0xFF) * f);
+    }
+
+    static int alpha(int c, int a) { return (c & 0x00FFFFFF) | (a << 24); }
     static final int TEXT = InputType.TYPE_CLASS_TEXT;
     // اسم المستخدم: بدون تصحيح تلقائي ولا حرف كبير ولا مسافة زيادة
     static final int USER = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
@@ -262,6 +274,79 @@ final class Ui {
             lp.setMarginStart(dp(c, 10));
             addView(e, lp);
         }
+    }
+
+    // دايرة تقدم بنص بالنص
+    static final class Ring extends View {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF r = new RectF();
+        float frac;
+        int color;
+        String label;
+        Ring(Context c, float frac, int color, String label) {
+            super(c);
+            this.frac = Math.max(0, Math.min(1, frac)); this.color = color; this.label = label;
+        }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight(), s = Math.min(w, h), sw = s * 0.13f;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(sw);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            r.set((w - s) / 2 + sw / 2, (h - s) / 2 + sw / 2, (w + s) / 2 - sw / 2, (h + s) / 2 - sw / 2);
+            p.setColor(SAND);
+            cv.drawArc(r, 0, 360, false, p);
+            if (frac > 0) {
+                p.setColor(color);
+                cv.drawArc(r, -90, 360 * frac, false, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(INK);
+            p.setTypeface(font(getContext(), true));
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(s * 0.28f);
+            cv.drawText(label, w / 2, h / 2 + s * 0.10f, p);
+        }
+    }
+
+    // دايرة اختيار: فاضية أو مليانة بعلامة صح
+    static View check(Context c, boolean done, int color, int size) {
+        FrameLayout f = new FrameLayout(c);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        if (done) g.setColor(color); else { g.setColor(0); g.setStroke(dp(c, 2), color); }
+        f.setBackground(g);
+        if (done) {
+            ImageView i = new ImageView(c);
+            i.setImageResource(R.drawable.i_check);
+            i.setColorFilter(WHITE);
+            int q = dp(c, size / 5f);
+            i.setPadding(q, q, q, q);
+            f.addView(i, new FrameLayout.LayoutParams(-1, -1));
+        }
+        f.setLayoutParams(new LinearLayout.LayoutParams(dp(c, size), dp(c, size)));
+        return f;
+    }
+
+    // خلفية متدرجة بلونين
+    static GradientDrawable grad(Context c, int c1, int c2, float r) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{c1, c2});
+        g.setCornerRadius(dp(c, r));
+        return g;
+    }
+
+    // شريحة قابلة للاختيار (فلاتر)
+    static TextView pill(Context c, String s, boolean on) {
+        TextView t = tv(c, s, 13, on ? WHITE : MUTED, true);
+        t.setBackground(on ? rect(c, ACCENT == 0xFF7FD1A3 ? 0xFF22604A : GREEN, 20) : stroke(c, CARD, LINE, 20, 1));
+        t.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
+        t.setClickable(true);
+        return t;
+    }
+
+    // أول حرف من الاسم (لإيميل أو اسم مادة)
+    static String initial(String s) {
+        s = s == null ? "" : s.trim();
+        return s.isEmpty() ? "ث" : s.substring(0, s.offsetByCodePoints(0, 1)).toUpperCase();
     }
 
     // نافذة بتطلع من تحت

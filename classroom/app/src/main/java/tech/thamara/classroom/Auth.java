@@ -16,7 +16,9 @@ final class Auth {
     static final String CLS = "https://www.googleapis.com/auth/classroom.";
     static final String[] NEED = {CLS + "courses.readonly", CLS + "coursework.me.readonly",
             CLS + "student-submissions.me.readonly", CLS + "announcements.readonly"};
-    static final String SCOPES = "openid email " + String.join(" ", NEED);
+    // اختيارية: لو المستخدم ما وافق عليها بس ما بنعرض المواد التعليمية
+    static final String MATERIALS = CLS + "courseworkmaterials.readonly";
+    static final String SCOPES = "openid email " + String.join(" ", NEED) + " " + MATERIALS;
 
     static String clientId() { return BuildConfig.CLIENT_ID; }
 
@@ -59,12 +61,12 @@ final class Auth {
 
     // بتكمّل الدخول لما المتصفح يرجّعنا. لازم تنشتغل بخيط خلفي. بترجّع null لو نجح أو نص الخطأ
     static String finish(Context c, Uri u) {
-        Store s = new Store(c);
+        Store s0 = new Store(c);
         try {
             String err = u.getQueryParameter("error");
             if (err != null) return Api.human(new Api.Err(403, err, err));
-            String state = s.get("pkce_s", null), verifier = s.get("pkce_v", null), code = u.getQueryParameter("code");
-            s.remove("pkce_s", "pkce_v");
+            String state = s0.get("pkce_s", null), verifier = s0.get("pkce_v", null), code = u.getQueryParameter("code");
+            s0.remove("pkce_s", "pkce_v");
             if (state == null || verifier == null || code == null || !state.equals(u.getQueryParameter("state")))
                 return "ما قدرنا نكمل الدخول، جرّب مرة ثانية.";
             JSONObject r = new JSONObject(Api.post("https://oauth2.googleapis.com/token",
@@ -75,9 +77,15 @@ final class Auth {
                 return "لازم توافق على كل الصلاحيات (قراءة فقط) عشان التطبيق يشتغل.";
             String refresh = r.optString("refresh_token", "");
             if (refresh.isEmpty()) return "جوجل ما رجّعت صلاحية دائمة، جرّب مرة ثانية.";
+            String email = emailOf(r.optString("id_token", ""));
+            // نفس الإيميل = نفس الحساب (بنجدد التوكن)، غير هيك حساب جديد
+            String id = email.isEmpty() ? null : Store.findByEmail(c, email);
+            if (id == null) id = Store.create(c); else Store.setActive(c, id);
+            Store s = new Store(c, id);
             s.putSecret("refresh", refresh);
+            s.put("granted", granted);
             save(s, r);
-            s.put("email", emailOf(r.optString("id_token", "")));
+            s.put("email", email);
             return null;
         } catch (Exception e) {
             return Api.human(e);
@@ -97,8 +105,7 @@ final class Auth {
     }
 
     // توكن صالح (بنجدده لو قرّب ينتهي). لو جوجل رفضت التجديد بنطلّع المستخدم
-    static String token(Context c) throws Exception {
-        Store s = new Store(c);
+    static String token(Store s) throws Exception {
         String a = s.secret("access");
         if (a != null && s.getLong("exp", 0) > System.currentTimeMillis() + 60_000) return a;
         String rt = s.secret("refresh");
@@ -115,10 +122,9 @@ final class Auth {
     }
 
     // خروج: بنلغي الصلاحية عند جوجل وبنمسح كل شي من الجهاز
-    static void signOut(Context c) {
-        Store s = new Store(c);
+    static void signOut(Context c, Store s) {
         String rt = s.secret("refresh");
-        s.wipe();
+        Store.removeAccount(c, s.acct);
         if (rt != null) new Thread(() -> {
             try { Api.post("https://oauth2.googleapis.com/revoke", "token=" + Api.enc(rt)); } catch (Exception ignored) { }
         }).start();

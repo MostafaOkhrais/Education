@@ -18,6 +18,14 @@ final class Snap {
         boolean done;      // مسلَّم (أو مرجَّع)
         boolean exam;      // شكله امتحان/اختبار
         double max = -1, grade = -1;
+        String key() { return cid + "/" + id; }
+    }
+
+    // مادة تعليمية (ملف أو رابط) نشرها المدرّس
+    static final class Mat {
+        String cid, course, title, text, link;
+        long time;
+        final List<String> files = new ArrayList<>();
     }
 
     static final class Ann {
@@ -30,6 +38,7 @@ final class Snap {
     final List<Course> courses = new ArrayList<>();
     final List<Work> work = new ArrayList<>();
     final List<Ann> ann = new ArrayList<>();
+    final List<Mat> mat = new ArrayList<>();
     // أسماء مواد ما قدرنا نسحبها (مثلاً رفض صلاحية)
     final List<String> failed = new ArrayList<>();
 
@@ -48,6 +57,13 @@ final class Snap {
             JSONArray a = new JSONArray();
             for (Ann x : ann) a.put(new JSONObject().put("cid", x.cid).put("c", x.course).put("x", x.text).put("l", x.link).put("t", x.time));
             o.put("ann", a);
+            JSONArray m = new JSONArray();
+            for (Mat x : mat) {
+                JSONArray fs = new JSONArray();
+                for (String f : x.files) fs.put(f);
+                m.put(new JSONObject().put("cid", x.cid).put("c", x.course).put("n", x.title).put("x", x.text).put("l", x.link).put("t", x.time).put("f", fs));
+            }
+            o.put("mat", m);
             JSONArray f = new JSONArray();
             for (String x : failed) f.put(x);
             o.put("failed", f);
@@ -87,13 +103,34 @@ final class Snap {
                 x.cid = j.optString("cid"); x.course = j.optString("c"); x.text = j.optString("x"); x.link = j.optString("l"); x.time = j.optLong("t");
                 r.ann.add(x);
             }
+            JSONArray m = o.optJSONArray("mat");
+            for (int i = 0; m != null && i < m.length(); i++) {
+                JSONObject j = m.getJSONObject(i);
+                Mat x = new Mat();
+                x.cid = j.optString("cid"); x.course = j.optString("c"); x.title = j.optString("n"); x.text = j.optString("x");
+                x.link = j.optString("l"); x.time = j.optLong("t");
+                JSONArray fs = j.optJSONArray("f");
+                for (int k = 0; fs != null && k < fs.length(); k++) x.files.add(fs.getString(k));
+                r.mat.add(x);
+            }
             JSONArray f = o.optJSONArray("failed");
             for (int i = 0; f != null && i < f.length(); i++) r.failed.add(f.getString(i));
         } catch (Exception ignored) { }
         return r;
     }
 
-    static Snap load(android.content.Context c) { return fromJson(new Store(c).get("snap", null)); }
+    static Snap load(Store s) { return fromJson(s.get("snap", null)); }
 
-    void save(android.content.Context c) { new Store(c).put("snap", toJson()); }
+    void save(Store s) { s.put("snap", toJson()); }
+
+    // ترتيب المادة بالقائمة (بنعطيها لون حسب ترتيبها)
+    int index(String cid) {
+        for (int i = 0; i < courses.size(); i++) if (courses.get(i).id.equals(cid)) return i;
+        return 0;
+    }
+
+    Course course(String cid) {
+        for (Course c : courses) if (c.id.equals(cid)) return c;
+        return null;
+    }
 }

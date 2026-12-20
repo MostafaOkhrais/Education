@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc_today">أقرب واجبات الكلاسروم</string>
+    <string name="widget_desc_next">الواجب الجاي بس، بحجم صغير</string>
+</resources>
