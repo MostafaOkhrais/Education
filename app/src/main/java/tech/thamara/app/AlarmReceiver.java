@@ -49,6 +49,15 @@ public class AlarmReceiver extends BroadcastReceiver {
                         Widget.refresh(c);
                         Update.check(c, false);
                     }
+                } catch (Moodle.Expired e) {
+                    // الجلسة انتهت: بننبّه الطالب مرة باليوم عشان ما تضل التذكيرات واقفة وهو مش دارٍ
+                    try {
+                        Store st = new Store(c);
+                        if (System.currentTimeMillis() - st.getLong("expNotif") > 86400_000L) {
+                            st.putLong("expNotif", System.currentTimeMillis());
+                            Reminders.notify(c, 98, L.t("انتهت جلستك"), L.t("افتح التطبيق وسجّل دخولك من جديد عشان ترجع التذكيرات والتنبيهات"));
+                        }
+                    } catch (Exception ignored) { }
                 } catch (Exception ignored) { }
                 pr.finish();
             }).start();

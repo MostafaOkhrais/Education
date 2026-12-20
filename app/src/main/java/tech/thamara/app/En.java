@@ -3,6 +3,17 @@ package tech.thamara.app;
 // ترجمة للإنجليزي (المفتاح هو النص العربي نفسه)
 final class En {
     static final String[][] PAIRS = {
+        {"انتهت جلستك", "Your session expired"},
+        {"افتح التطبيق وسجّل دخولك من جديد عشان ترجع التذكيرات والتنبيهات", "Open the app and sign in again to get reminders and alerts back"},
+        {"الإشعارات مقفلة", "Notifications are off"},
+        {"ما رح توصلك تذكيرات التسليم ولا تنبيهات الجديد. فعّلها من إعدادات الجوال.", "You won't get deadline reminders or new-item alerts. Turn them on in phone settings."},
+        {"فتح الإعدادات", "Open settings"},
+        {"التطبيق وقف فجأة آخر مرة", "The app crashed last time"},
+        {"انسخ التفاصيل وابعتها لنا عشان نصلّح المشكلة. ما فيها كلمة مرور ولا بياناتك.", "Copy the details and send them to us so we can fix it. They contain no password or personal data."},
+        {"نسخ التفاصيل", "Copy details"},
+        {"تجاهل", "Dismiss"},
+        {"تم النسخ", "Copied"},
+        {"موقع الجامعة مشغول أو واقع مؤقتاً ({0}). جرّب بعد شوي", "The university site is busy or down ({0}). Try again shortly"},
         {"مدخّل صح وما زبط؟ ادخل من صفحة الجامعة نفسها", "Entered it right and it failed? Sign in from the university page itself"},
         {"سجّل دخولك من صفحة الجامعة، ولما تفتح صفحتك الرئيسية التطبيق بيكمل لحاله", "Sign in on the university page; once your home page opens the app continues by itself"},
         {"موقع الجامعة محمي بتحقق أمني، سجّل دخولك من صفحة الجامعة (الرابط تحت زر الدخول)", "The university site uses a security check. Sign in from the university page (link under the sign-in button)"},

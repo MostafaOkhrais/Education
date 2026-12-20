@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "1.4.1",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.4.1.apk",
-  "notes_ar": "إصلاح تسجيل الدخول (الإسلامية والأقصى): تنظيف اسم المستخدم، والدخول من صفحة الجامعة نفسها",
-  "notes_en": "Sign-in fixes (IUG and Al-Aqsa): username cleanup and signing in from the university page itself"
+  "versionCode": 8,
+  "versionName": "1.4.2",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.4.2.apk",
+  "notes_ar": "تحسينات ثبات: ما نطلّعك من حسابك لو الموقع واقع، التذكيرات بتضل بعد التحديث، وتنبيهات لو الإشعارات مقفلة أو انتهت الجلسة",
+  "notes_en": "Stability fixes: no forced sign-out when the site is down, reminders survive app updates, and alerts when notifications are off or the session expired"
 }

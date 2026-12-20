@@ -237,12 +237,28 @@ final class Moodle {
         save();
     }
 
+
+    // لو الموقع مشغول أو واقع ما نعتبرها انتهاء جلسة (قبل كان بيطلّع الطالب من حسابه)
+    static void busy(Res r) throws IOException {
+        if (r.code >= 500 || r.code == 429) throw new IOException(L.f("موقع الجامعة مشغول أو واقع مؤقتاً ({0}). جرّب بعد شوي", String.valueOf(r.code)));
+    }
+
+    // بنتأكد إنه ما زلنا داخلين. بنعتبرها انتهاء جلسة بس لو الموقع رجّعنا لصفحة الدخول
+    static void ensureSession(Res r) throws IOException {
+        busy(r);
+        if (r.url != null && r.url.contains("/login/") || r.body.contains("name=\"logintoken\"")) throw new Expired();
+    }
+
     String ajax(String fn, String args) throws IOException {
         if (tok != null) return ws(fn, args);
         Res r = req("POST", base + "/lib/ajax/service.php?sesskey=" + sesskey + "&info=" + fn,
                 "[{\"index\":0,\"methodname\":\"" + fn + "\",\"args\":" + args + "}]", "application/json");
         String b = r.body.trim();
-        if (!b.startsWith("[")) throw new Expired();
+        if (!b.startsWith("[")) {
+            busy(r);
+            if (r.url != null && r.url.contains("/login/") || b.contains("logintoken")) throw new Expired();
+            throw new IOException("رد غير متوقع من الموقع");
+        }
         try {
             JSONObject o = new JSONArray(b).getJSONObject(0);
             if (o.optBoolean("error")) {
@@ -410,7 +426,7 @@ final class Moodle {
         String nf = st.get("nf_" + cid);
         if (nf == null) {
             Res r = req("GET", base + "/course/view.php?id=" + enc(cid), null, null);
-            if (!r.body.contains("logout.php")) throw new Expired();
+            ensureSession(r);
             nf = "-";
             JSONArray secs = new JSONObject(parseCourse(r.body, base)).optJSONArray("sections");
             for (int i = 0; secs != null && i < secs.length() && nf.equals("-"); i++) {
@@ -427,7 +443,7 @@ final class Moodle {
         }
         if (nf.equals("-")) return res;
         Res v = req("GET", base + "/mod/forum/view.php?id=" + nf, null, null);
-        if (!v.body.contains("logout.php")) throw new Expired();
+        ensureSession(v);
         Matcher a = Pattern.compile("(?s)<a[^>]*href=\"([^\"]*/mod/forum/discuss\\.php\\?d=(\\d+)[^\"#]*)\"[^>]*>(.*?)</a>").matcher(v.body);
         java.util.LinkedHashMap<String, String[]> seen = new java.util.LinkedHashMap<>();
         while (a.find()) {
@@ -604,7 +620,7 @@ final class Moodle {
             return o;
         }
         Res r = req("GET", base + "/grade/report/user/index.php?id=" + enc(id), null, null);
-        if (!r.body.contains("logout.php")) throw new Expired();
+        ensureSession(r);
         String out = parseGradeItems(r.body);
         st.put("c_cg_" + id, out);
         st.putLong("t_cg_" + id, System.currentTimeMillis());
@@ -646,7 +662,7 @@ final class Moodle {
             return o;
         }
         Res r = req("GET", base + "/course/view.php?id=" + enc(id), null, null);
-        if (!r.body.contains("logout.php")) throw new Expired();
+        ensureSession(r);
         String out = parseCourse(r.body, base);
         st.put("c_course_" + id, out);
         st.putLong("t_course_" + id, System.currentTimeMillis());
@@ -698,7 +714,7 @@ final class Moodle {
 
     private String grades() throws IOException {
         Res r = req("GET", base + "/grade/report/overview/index.php", null, null);
-        if (!r.body.contains("logout.php")) throw new Expired();
+        ensureSession(r);
         JSONArray out = new JSONArray();
         String t = find(r.body, "(<table[^>]*id=\"overview-grade\".*?</table>)");
         if (t == null) t = find(r.body, "(<table[^>]*generaltable.*?</table>)");

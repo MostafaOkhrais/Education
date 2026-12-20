@@ -63,6 +63,9 @@ public class MainActivity extends Activity {
         Ui.theme(this);
         st = new Store(this);
         if (b != null) tab = b.getInt("tab", 0);
+        // بنحفظ سبب أي توقّف مفاجئ بالجوال عشان الطالب يقدر ينسخه ويبعتلنا
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        if (!(prev instanceof Crash)) Thread.setDefaultUncaughtExceptionHandler(new Crash(st, prev));
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         if (st.loggedIn()) { mo = new Moodle(st); Reminders.startPolling(this); showMain(); }
         else showLogin(null);
@@ -168,6 +171,7 @@ public class MainActivity extends Activity {
 
         final Ui.Field user = new Ui.Field(this, R.drawable.i_person, "اسم المستخدم الجامعي", Ui.USER);
         final Ui.Field pass = new Ui.Field(this, R.drawable.i_lock, "كلمة المرور", Ui.PASS);
+        if (st.get("lastUser") != null && last != null) user.e.setText(st.get("lastUser"));
         Ui.add(sheet, user, 10);
         Ui.add(sheet, pass, 10);
         final TextView err = Ui.tv(this, msg == null ? "" : msg, 13, Ui.DANGER, false);
@@ -221,6 +225,7 @@ public class MainActivity extends Activity {
                         }
                     }
                     st.put("lastSite", base);
+                    st.put("lastUser", Moodle.cleanUser(u));
                     st.register();
                     ui.post(() -> { mo = m; showMain(); });
                 } catch (Exception e) {
@@ -262,6 +267,21 @@ public class MainActivity extends Activity {
     }
 
     void showErr(TextView t, String s) { t.setText(L.t(s)); t.setVisibility(View.VISIBLE); Ui.rise(t, 0); }
+
+    static final class Crash implements Thread.UncaughtExceptionHandler {
+        final Store st;
+        final Thread.UncaughtExceptionHandler prev;
+        Crash(Store s, Thread.UncaughtExceptionHandler p) { st = s; prev = p; }
+        @Override public void uncaughtException(Thread t, Throwable e) {
+            try {
+                java.io.StringWriter w = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(w));
+                String t1 = w.toString();
+                st.put("crash", "v" + st.ctx.getPackageManager().getPackageInfo(st.ctx.getPackageName(), 0).versionName + " · Android " + Build.VERSION.SDK_INT + " · " + Build.MODEL + "\n" + t1.substring(0, Math.min(t1.length(), 1800)));
+            } catch (Throwable ignored) { }
+            if (prev != null) prev.uncaughtException(t, e);
+        }
+    }
 
     String uniLabel(String base) {
         if (base == null) return L.t("اختر جامعتك");
@@ -429,6 +449,27 @@ public class MainActivity extends Activity {
         return f;
     }
 
+    // لو الإشعارات مقفلة التذكيرات ما رح توصل، فبننبّه الطالب
+    View notifCard() {
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null || nm.areNotificationsEnabled()) return null;
+        } catch (Exception e) { return null; }
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.tv(this, "الإشعارات مقفلة", 15, Ui.DANGER, true));
+        Ui.add(c, Ui.tv(this, "ما رح توصلك تذكيرات التسليم ولا تنبيهات الجديد. فعّلها من إعدادات الجوال.", 13, Ui.MUTED, false), 4);
+        TextView b = Ui.button(this, "فتح الإعدادات", false);
+        b.setOnClickListener(v -> {
+            try {
+                Intent i = Build.VERSION.SDK_INT >= 26 ? new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())
+                        : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+            } catch (Exception ignored) { }
+        });
+        Ui.add(c, b, 10);
+        return c;
+    }
+
     View statusPill() {
         TextView t = Ui.tv(this, "  " + (banner == null ? "" : banner), 12, Ui.TERRA_D, true);
         t.setBackground(Ui.rect(this, 0x1FE37850, 20));
@@ -577,6 +618,8 @@ public class MainActivity extends Activity {
         page.addView(stats, sp);
         if (banner != null) put(statusPill(), 12);
         if (upd != null) put(updateCard(upd), 12);
+        View nc = notifCard();
+        if (nc != null) put(nc, 12);
 
         if (evNull) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 3), 22); return; }
 
@@ -1062,6 +1105,25 @@ public class MainActivity extends Activity {
         addA.setOnClickListener(v -> { st.beginAdd(); mo = null; banner = null; showLogin(null); });
         Ui.add(ac, addA, accts.length() == 0 ? 0 : 12);
         put(ac, 10);
+
+        final String crash = st.get("crash");
+        if (crash != null) {
+            LinearLayout cc = Ui.card(this);
+            cc.addView(Ui.tv(this, "التطبيق وقف فجأة آخر مرة", 15, Ui.DANGER, true));
+            Ui.add(cc, Ui.tv(this, "انسخ التفاصيل وابعتها لنا عشان نصلّح المشكلة. ما فيها كلمة مرور ولا بياناتك.", 13, Ui.MUTED, false), 4);
+            LinearLayout br = Ui.row(this);
+            TextView cp = Ui.button(this, "نسخ التفاصيل", true);
+            cp.setOnClickListener(v -> {
+                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("crash", crash));
+                android.widget.Toast.makeText(this, L.t("تم النسخ"), android.widget.Toast.LENGTH_SHORT).show();
+            });
+            TextView dm = Ui.button(this, "تجاهل", false);
+            dm.setOnClickListener(v -> { st.put("crash", null); render(false); });
+            Ui.weight(br, cp, 1, 10);
+            Ui.weight(br, dm, 1, 0);
+            Ui.add(cc, br, 10);
+            put(cc, 24);
+        }
 
         put(Ui.tv(this, "الإعدادات", 18, Ui.INK, true), 24);
         LinearLayout set = Ui.card(this);
