@@ -33,4 +33,12 @@ public class UnisTest {
         for (String[] u : ar) assertFalse(u[1].contains("b.edu"));
         assertTrue(ar.get(0)[1].startsWith("https://"));
     }
+
+    @Test public void gazaCityFirst() {
+        String[][] b = {{"خارج", "https://moodle.najah.edu"}, {"غزة", "https://moodle.iugaza.edu.ps"}, {"جديدة", "https://moodle.x.edu"}};
+        List<String[]> l = Unis.merge(b, "{\"universities\":[{\"name_ar\":\"جديدة غزة\",\"url\":\"https://moodle.x.edu\",\"city\":\"gaza\"}]}", true);
+        assertEquals("https://moodle.iugaza.edu.ps", l.get(0)[1]);
+        assertEquals("https://moodle.x.edu", l.get(1)[1]);
+        assertEquals("https://moodle.najah.edu", l.get(2)[1]);
+    }
 }

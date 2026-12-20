@@ -4,27 +4,43 @@
     {
       "name_ar": "الجامعة الإسلامية - غزة",
       "name_en": "Islamic University of Gaza",
-      "url": "https://moodle.iugaza.edu.ps"
+      "url": "https://moodle.iugaza.edu.ps",
+      "city": "gaza"
     },
     {
       "name_ar": "جامعة الأزهر - غزة",
       "name_en": "Al-Azhar University - Gaza",
-      "url": "https://moodle.alazhar.edu.ps"
+      "url": "https://moodle.alazhar.edu.ps",
+      "city": "gaza"
+    },
+    {
+      "name_ar": "الكلية الجامعية للعلوم التطبيقية",
+      "name_en": "University College of Applied Sciences",
+      "url": "https://moodle.ucas.edu.ps",
+      "city": "gaza"
+    },
+    {
+      "name_ar": "جامعة الأقصى (غير مؤكد)",
+      "name_en": "Al-Aqsa University (unconfirmed)",
+      "url": "https://moodle.alaqsa.edu.ps",
+      "city": "gaza"
+    },
+    {
+      "name_ar": "جامعة غزة",
+      "name_en": "Gaza University",
+      "url": "https://moodle.gu.edu.ps",
+      "city": "gaza"
+    },
+    {
+      "name_ar": "جامعة الإسراء - غزة",
+      "name_en": "Israa University - Gaza",
+      "url": "https://moodle.israa.edu.ps",
+      "city": "gaza"
     },
     {
       "name_ar": "جامعة النجاح الوطنية",
       "name_en": "An-Najah National University",
       "url": "https://moodle.najah.edu"
-    },
-    {
-      "name_ar": "الكلية الجامعية للعلوم التطبيقية",
-      "name_en": "University College of Applied Sciences",
-      "url": "https://moodle.ucas.edu.ps"
-    },
-    {
-      "name_ar": "جامعة الأقصى (غير مؤكد)",
-      "name_en": "Al-Aqsa University (unconfirmed)",
-      "url": "https://moodle.alaqsa.edu.ps"
     },
     {
       "name_ar": "الجامعة العربية الأمريكية (غير مؤكد)",
@@ -40,16 +56,6 @@
       "name_ar": "كلية فلسطين التقنية - دير البلح",
       "name_en": "Palestine Technical College - Deir al-Balah",
       "url": "https://moodle.ptcdb.edu.ps"
-    },
-    {
-      "name_ar": "جامعة غزة",
-      "name_en": "Gaza University",
-      "url": "https://moodle.gu.edu.ps"
-    },
-    {
-      "name_ar": "جامعة الإسراء - غزة",
-      "name_en": "Israa University - Gaza",
-      "url": "https://moodle.israa.edu.ps"
     },
     {
       "name_ar": "جامعة بيت لحم",

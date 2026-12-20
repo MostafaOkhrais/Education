@@ -26,8 +26,14 @@ final class Unis {
     }
 
     // بندمج المدمج مع ملف الموقع: نفس العنوان بيتحدّث اسمه، والجديد بينضاف، و hide بيشيله
+    // جامعات مدينة غزة بتظهر أول القائمة (والجديدة بتنضاف لهون بـ "city": "gaza" بالملف)
+    static final java.util.Set<String> GAZA = new java.util.HashSet<>(java.util.Arrays.asList(
+            "https://moodle.iugaza.edu.ps", "https://moodle.alazhar.edu.ps", "https://moodle.alaqsa.edu.ps",
+            "https://moodle.ucas.edu.ps", "https://moodle.israa.edu.ps", "https://moodle.gu.edu.ps"));
+
     static List<String[]> merge(String[][] builtin, String json, boolean ar) {
         LinkedHashMap<String, String[]> m = new LinkedHashMap<>();
+        java.util.HashSet<String> gaza = new java.util.HashSet<>(GAZA);
         for (String[] u : builtin) m.put(u[1], new String[]{u[0], u[1]});
         try {
             JSONArray a = json == null ? null : new JSONObject(json).optJSONArray("universities");
@@ -41,9 +47,13 @@ final class Unis {
                 if (name.isEmpty()) name = ar_.isEmpty() ? en : ar_;
                 if (name.isEmpty()) continue;
                 m.put(base, new String[]{name, base});
+                if ("gaza".equalsIgnoreCase(o.optString("city"))) gaza.add(base);
             }
         } catch (Exception ignored) { }
-        return new ArrayList<>(m.values());
+        ArrayList<String[]> out = new ArrayList<>();
+        for (String[] u : m.values()) if (gaza.contains(u[1])) out.add(u);
+        for (String[] u : m.values()) if (!gaza.contains(u[1])) out.add(u);
+        return out;
     }
 
     static File logoFile(Context c, String base) {

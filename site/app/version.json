@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
+  "versionCode": 12,
   "minVersionCode": 0,
-  "versionName": "1.6.1",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.6.1.apk",
-  "notes_ar": "ضفنا 5 جامعات: غزة، الإسراء، بيت لحم، القدس، وبوليتكنك فلسطين",
-  "notes_en": "Added 5 universities: Gaza, Israa, Bethlehem, Al-Quds and Palestine Polytechnic"
+  "versionName": "1.6.2",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.6.2.apk",
+  "notes_ar": "جامعات مدينة غزة بتظهر أول قائمة الجامعات",
+  "notes_en": "Gaza City universities now appear first in the universities list"
 }
