@@ -127,7 +127,7 @@ public class ClassroomTest {
     @Test public void pkceAndUrl() throws Exception {
         // مثال من RFC 7636
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", Auth.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"));
-        String u = Auth.authUrl("st", "ch");
+        String u = Auth.authUrl("st", "ch", null);
         assertTrue(u.contains("code_challenge_method=S256"));
         assertTrue(u.contains("access_type=offline"));
         assertTrue(u.contains("classroom.courses.readonly"));

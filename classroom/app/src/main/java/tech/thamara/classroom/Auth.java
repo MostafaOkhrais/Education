@@ -38,21 +38,22 @@ final class Auth {
         return Base64.encodeToString(h, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
     }
 
-    static String authUrl(String state, String challenge) {
+    static String authUrl(String state, String challenge, String hint) {
         return "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + Api.enc(clientId())
                 + "&redirect_uri=" + Api.enc(redirect())
                 + "&response_type=code&scope=" + Api.enc(SCOPES)
                 + "&code_challenge=" + challenge + "&code_challenge_method=S256"
-                + "&state=" + state + "&access_type=offline&prompt=select_account%20consent";
+                + "&state=" + state + "&access_type=offline&prompt="
+                + (hint == null ? "select_account%20consent" : "consent&login_hint=" + Api.enc(hint));
     }
 
     // بنفتح صفحة جوجل بالمتصفح (جوجل ما بتسمح بالـ WebView)
-    static void start(Activity a) throws Exception {
+    static void start(Activity a, String hint) throws Exception {
         String verifier = rnd(48), state = rnd(16);
         Store s = new Store(a);
         s.put("pkce_v", verifier);
         s.put("pkce_s", state);
-        a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(authUrl(state, challenge(verifier)))));
+        a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(authUrl(state, challenge(verifier), hint))));
     }
 
     static boolean isRedirect(Uri u) {

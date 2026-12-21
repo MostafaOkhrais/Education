@@ -102,7 +102,23 @@ public class MainActivity extends Activity {
 
     void startLogin() {
         if (!Auth.configured()) { error = L.t("لسا ما انضبط Client ID لجوجل (شوف README)."); render(); build(); return; }
-        try { Auth.start(this); } catch (Exception e) { error = Api.human(e); build(); }
+        // أول شي: نخلي المستخدم يختار حساب جوجل من حسابات الجوال (لو عنده أكثر من واحد)
+        try {
+            Intent pick = android.accounts.AccountManager.newChooseAccountIntent(null, null,
+                    new String[]{"com.google"}, null, null, null, null);
+            startActivityForResult(pick, 77);
+        } catch (Exception e) { go(null); }
+    }
+
+    void go(String hint) {
+        try { Auth.start(this, hint); } catch (Exception e) { error = Api.human(e); build(); }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent d) {
+        super.onActivityResult(req, res, d);
+        if (req != 77) return;
+        if (res == RESULT_OK && d != null) go(d.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME));
+        else if (res != RESULT_CANCELED) go(null); // مفيش حسابات؟ بنفتح صفحة جوجل عادي
     }
 
     // لو رجعنا من صفحة جوجل
