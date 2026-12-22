@@ -145,6 +145,7 @@ final class Classroom {
         List<Snap.Ann> ann = new ArrayList<>();
         List<Snap.Mat> mat = new ArrayList<>();
         Exception error;
+        boolean annFail, matFail;
     }
 
     static PerCourse fetchCourse(String token, Snap.Course c, long now, boolean mats) {
@@ -173,16 +174,23 @@ final class Classroom {
                 Snap.Ann x = ann(c, a);
                 if (x != null && x.time > now - 45 * 86400L) r.ann.add(x);
             }
-        } catch (Exception ignored) { }
+        } catch (Exception e) { r.annFail = true; }
         if (mats) {
             try {
                 for (JSONObject m : list(token, BASE + "courses/" + c.id + "/courseWorkMaterials?orderBy=updateTime%20desc", "courseWorkMaterial")) {
                     Snap.Mat x = mat(c, m);
                     if (x != null && r.mat.size() < 25) r.mat.add(x);
                 }
-            } catch (Exception ignored) { }
+            } catch (Exception e) { r.matFail = true; }
         }
         return r;
+    }
+
+    // مادة فشل تحديثها: بنخلّي بياناتها القديمة بدل ما تختفي الواجبات وتذكيراتها
+    static void keepOld(Snap s, Snap old, String cid, boolean work, boolean ann, boolean mat) {
+        if (work) for (Snap.Work x : old.work) if (cid.equals(x.cid)) s.work.add(x);
+        if (ann) for (Snap.Ann x : old.ann) if (cid.equals(x.cid)) s.ann.add(x);
+        if (mat) for (Snap.Mat x : old.mat) if (cid.equals(x.cid)) s.mat.add(x);
     }
 
     // السحب الكامل. بيرمي استثناء لو الدخول نفسه فشل (401 أو المواد كلها فشلت)
@@ -190,6 +198,7 @@ final class Classroom {
         final String token = Auth.token(st);
         final boolean mats = st.get("granted", "").contains("courseworkmaterials");
         final long now = System.currentTimeMillis() / 1000;
+        final Snap old = Snap.load(st);
         Snap s = new Snap();
         s.t = System.currentTimeMillis();
         s.email = st.get("email", "");
@@ -208,7 +217,13 @@ final class Classroom {
             Exception first = null;
             for (Future<PerCourse> f : fs) {
                 PerCourse r = f.get();
-                if (r.error != null) { s.failed.add(r.course.name); if (first == null) first = r.error; continue; }
+                if (r.error != null) {
+                    s.failed.add(r.course.name);
+                    if (first == null) first = r.error;
+                    keepOld(s, old, r.course.id, true, true, true);
+                    continue;
+                }
+                keepOld(s, old, r.course.id, false, r.annFail, r.matFail);
                 s.work.addAll(r.work);
                 s.ann.addAll(r.ann);
                 s.mat.addAll(r.mat);

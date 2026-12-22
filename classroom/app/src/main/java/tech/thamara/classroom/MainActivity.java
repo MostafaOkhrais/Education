@@ -368,7 +368,7 @@ public class MainActivity extends Activity {
         }
         if (!snap.failed.isEmpty()) {
             LinearLayout e = Ui.card(this);
-            e.addView(Ui.tv(this, L.f("ما قدرنا نسحب: {0}", String.join("، ", snap.failed)), 12, Ui.MUTED, false));
+            e.addView(Ui.tv(this, L.f("ما قدرنا نحدّث: {0}", String.join("، ", snap.failed)), 12, Ui.MUTED, false));
             Ui.add(content, e, 10);
         }
         if (tab == 4) MoreView.build(this, content);

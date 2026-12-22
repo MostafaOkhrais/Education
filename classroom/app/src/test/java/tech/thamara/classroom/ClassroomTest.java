@@ -295,4 +295,35 @@ public class ClassroomTest {
         a.mine.setCommented("k", true);
         assertTrue(new Mine(a.store).commented.contains("k"));
     }
+
+    @Test public void weakNetwork() throws Exception {
+        assertEquals("النت ضعيف أو انقطع، جرّب بعد شوي.", Api.human(new java.io.IOException("unexpected end of stream on com.android.okhttp.Address@fc889648")));
+        // سيرفر بيقطع أول 3 اتصالات وبعدين بيرد
+        java.net.ServerSocket srv = new java.net.ServerSocket(0, 10, java.net.InetAddress.getByName("127.0.0.1"));
+        Thread t = new Thread(() -> {
+            try {
+                for (int i = 0; ; i++) try (java.net.Socket c = srv.accept()) {
+                    c.getInputStream().read(new byte[4096]);
+                    if (i >= 3) c.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".getBytes());
+                }
+            } catch (Exception ignored) { }
+        });
+        t.setDaemon(true);
+        t.start();
+        assertEquals("ok", Api.get("http://127.0.0.1:" + srv.getLocalPort() + "/", null));
+        srv.close();
+    }
+
+    @Test public void failedCourseKeepsOldData() {
+        Snap old = new Snap(), s = new Snap();
+        for (String c : new String[]{"c1", "c2"}) {
+            Snap.Work w = new Snap.Work(); w.id = "1"; w.cid = c; old.work.add(w);
+            Snap.Ann a = new Snap.Ann(); a.cid = c; old.ann.add(a);
+        }
+        Classroom.keepOld(s, old, "c1", true, true, true);
+        Classroom.keepOld(s, old, "c2", false, true, false);
+        assertEquals(1, s.work.size());
+        assertEquals("c1", s.work.get(0).cid);
+        assertEquals(2, s.ann.size());
+    }
 }

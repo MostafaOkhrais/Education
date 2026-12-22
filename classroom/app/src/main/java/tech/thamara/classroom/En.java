@@ -3,6 +3,7 @@ package tech.thamara.classroom;
 // ترجمة النصوص للإنجليزي (المفتاح = النص العربي بالكود)
 final class En {
     static final String[][] PAIRS = {
+        {"النت ضعيف أو انقطع، جرّب بعد شوي.", "The connection is weak or dropped, try again shortly."},
         {"علّق «تم»", "Comment “تم”"},
         {"علّقت ✓", "Commented ✓"},
         {"نسخنا «تم». الصقها بخانة التعليق وابعتها", "Copied “تم”. Paste it in the comment box and send"},
@@ -91,7 +92,7 @@ final class En {
         {"ما قدرنا نفتح الرابط", "Couldn't open the link"},
         {"الإعلانات", "Announcements"},
         {"المزيد", "More"},
-        {"ما قدرنا نسحب: {0}", "Couldn't load: {0}"},
+        {"ما قدرنا نحدّث: {0}", "Couldn't load: {0}"},
         {"، ", ", "},
         {"اضغط تحديث عشان نسحب موادك", "Tap refresh to load your courses"},
         {"جامعتي - مهامي", "Jamiati - Tasks"},

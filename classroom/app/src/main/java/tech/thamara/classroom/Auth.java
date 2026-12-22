@@ -123,7 +123,7 @@ final class Auth {
         String rt = s.secret("refresh");
         if (rt == null) throw new Api.Err(401, "invalid_grant", "signed out");
         try {
-            JSONObject r = new JSONObject(Api.post("https://oauth2.googleapis.com/token",
+            JSONObject r = new JSONObject(Api.postSafe("https://oauth2.googleapis.com/token",
                     "client_id=" + Api.enc(clientId()) + "&refresh_token=" + Api.enc(rt) + "&grant_type=refresh_token"));
             save(s, r);
             return r.getString("access_token");

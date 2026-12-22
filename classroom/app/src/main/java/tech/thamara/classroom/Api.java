@@ -22,7 +22,24 @@ final class Api {
         try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; }
     }
 
-    static String get(String url, String bearer) throws Exception { return call("GET", url, bearer, null); }
+    static String get(String url, String bearer) throws Exception { return retry("GET", url, bearer, null); }
+
+    // POST آمن نعيده (مثل تجديد التوكن). تبديل كود الدخول ما بينعاد لأنه بيشتغل مرة وحدة
+    static String postSafe(String url, String form) throws Exception { return retry("POST", url, null, form); }
+
+    // النت الضعيف بيقطع الاتصال بالنص، فبنحاول 3 مرات قبل ما نطلّع خطأ
+    private static String retry(String method, String url, String bearer, String form) throws Exception {
+        for (int i = 0; ; i++) {
+            try {
+                return call(method, url, bearer, form);
+            } catch (java.net.UnknownHostException e) {
+                throw e;   // ما في نت أصلاً
+            } catch (java.io.IOException e) {
+                if (i >= (e instanceof java.net.SocketTimeoutException ? 1 : 2)) throw e;
+                Thread.sleep(i == 0 ? 700 : 2000);
+            }
+        }
+    }
 
     static String post(String url, String form) throws Exception { return call("POST", url, null, form); }
 
@@ -98,6 +115,7 @@ final class Api {
         }
         if (t instanceof java.net.UnknownHostException || t instanceof java.net.SocketTimeoutException || t instanceof java.net.ConnectException)
             return "ما في اتصال بالنت.";
+        if (t instanceof java.io.IOException) return "النت ضعيف أو انقطع، جرّب بعد شوي.";
         return t.getMessage() == null ? t.toString() : t.getMessage();
     }
 }
