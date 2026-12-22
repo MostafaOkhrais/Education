@@ -48,6 +48,14 @@ final class Auth {
     }
 
     // بنفتح صفحة جوجل بالمتصفح (جوجل ما بتسمح بالـ WebView)
+    // جوجل بتعتبر coursework.me.readonly و student-submissions.me.readonly نفس الإذن
+    // وممكن ترجّع واحد منهم بس، فما بنشترط الأول
+    static boolean allGranted(String granted) {
+        java.util.List<String> got = java.util.Arrays.asList(granted.split(" "));
+        for (String n : NEED) if (!n.endsWith(".coursework.me.readonly") && !got.contains(n)) return false;
+        return true;
+    }
+
     static void start(Activity a, String hint) throws Exception {
         String verifier = rnd(48), state = rnd(16);
         Store s = new Store(a);
@@ -74,7 +82,7 @@ final class Auth {
                     "client_id=" + Api.enc(clientId()) + "&code=" + Api.enc(code) + "&code_verifier=" + Api.enc(verifier)
                             + "&grant_type=authorization_code&redirect_uri=" + Api.enc(redirect())));
             String granted = r.optString("scope", "");
-            for (String n : NEED) if (!granted.contains(n.substring(n.lastIndexOf('/') + 1)))
+            if (!allGranted(granted))
                 return "لازم توافق على كل الصلاحيات (قراءة فقط) عشان التطبيق يشتغل.";
             String refresh = r.optString("refresh_token", "");
             if (refresh.isEmpty()) return "جوجل ما رجّعت صلاحية دائمة، جرّب مرة ثانية.";

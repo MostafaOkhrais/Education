@@ -255,4 +255,11 @@ public class ClassroomTest {
         assertEquals("slides.pdf", m.files.get(0));
         assertNull(Classroom.mat(course(), new JSONObject("{\"title\":\"\"}")));
     }
+
+    @Test public void grantedScopesWithGoogleMerging() {
+        String c = "https://www.googleapis.com/auth/classroom.";
+        String merged = "openid " + c + "courses.readonly " + c + "student-submissions.me.readonly " + c + "announcements.readonly";
+        assertTrue(Auth.allGranted(merged));
+        assertFalse(Auth.allGranted("openid " + c + "courses.readonly"));
+    }
 }
