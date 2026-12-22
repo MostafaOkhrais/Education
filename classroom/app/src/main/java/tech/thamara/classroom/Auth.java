@@ -18,7 +18,10 @@ final class Auth {
             CLS + "student-submissions.me.readonly", CLS + "announcements.readonly"};
     // اختيارية: لو المستخدم ما وافق عليها بس ما بنعرض المواد التعليمية
     static final String MATERIALS = CLS + "courseworkmaterials.readonly";
-    static final String SCOPES = "openid email " + String.join(" ", NEED) + " " + MATERIALS;
+    // ما بنطلب coursework.me.readonly: جوجل بتمنحها مع student-submissions.me.readonly،
+    // وطلبها لحالها بيطلّع شاشة "unverified app" وبيطبّق حد الـ 100 مستخدم
+    static final String SCOPES = ("openid email " + String.join(" ", NEED) + " " + MATERIALS)
+            .replace(CLS + "coursework.me.readonly ", "");
 
     static String clientId() { return BuildConfig.CLIENT_ID; }
 

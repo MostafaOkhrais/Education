@@ -131,6 +131,8 @@ public class ClassroomTest {
         assertTrue(u.contains("code_challenge_method=S256"));
         assertTrue(u.contains("access_type=offline"));
         assertTrue(u.contains("classroom.courses.readonly"));
+        assertTrue(Auth.SCOPES.contains("student-submissions.me.readonly"));
+        assertFalse(Auth.SCOPES.contains(".coursework.me.readonly"));
         assertTrue(Auth.redirect().startsWith("com.googleusercontent.apps."));
         assertTrue(Auth.isRedirect(Uri.parse(Auth.redirect() + "?code=1")));
         assertFalse(Auth.isRedirect(Uri.parse("https://example.com/x")));
