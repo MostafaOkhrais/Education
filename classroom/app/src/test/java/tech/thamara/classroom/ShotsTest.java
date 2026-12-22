@@ -111,7 +111,7 @@ public class ShotsTest {
         a.selDay = Digest.weekStart(System.currentTimeMillis()) + 86400_000L; a.render(); shot(a, "01b_day"); a.selDay = 0;
         a.searchOpen = true; a.query = "اختبار"; a.render(); shot(a, "01c_search"); a.searchOpen = false; a.query = "";
         a.filter = "c0"; a.render(); shot(a, "01d_filter"); a.filter = "all";
-        a.filter = "c2"; a.render(); shot(a, "01e_desc"); a.scroll.scrollTo(0, 5000); shot(a, "01e_desc"); a.scroll.scrollTo(0, 0); a.filter = "all";
+        a.filter = "c2"; a.render(); shot(a, "01e_desc"); a.scroll.scrollTo(0, 1900); shot(a, "01e_desc"); a.scroll.scrollTo(0, 0); a.filter = "all";
         Cards.sheet(a, a.snap.work.get(1));
         shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
         View sv = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
