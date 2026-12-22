@@ -44,7 +44,7 @@ final class Widgets {
             L.init(c);
             Digest d = digest(c);
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today);
-            v.setTextViewText(R.id.head, L.t("جامعتي - كلاسروم · أقرب الواجبات"));
+            v.setTextViewText(R.id.head, L.t("جامعتي - مهامي · أقرب الواجبات"));
             int[][] rid = {{R.id.r0, R.id.b0, R.id.t0, R.id.c0, R.id.w0}, {R.id.r1, R.id.b1, R.id.t1, R.id.c1, R.id.w1},
                     {R.id.r2, R.id.b2, R.id.t2, R.id.c2, R.id.w2}};
             List<Snap.Work> up = d == null ? new java.util.ArrayList<>() : d.all();

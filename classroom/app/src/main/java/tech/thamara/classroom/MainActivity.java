@@ -420,7 +420,7 @@ public class MainActivity extends Activity {
         lg.topMargin = Ui.dp(this, 4);
         top.addView(logo, lg);
 
-        TextView title = Ui.tv(this, "جامعتي - كلاسروم", 30, Ui.WHITE, true);
+        TextView title = Ui.tv(this, "جامعتي - مهامي", 30, Ui.WHITE, true);
         title.setGravity(Gravity.CENTER);
         Ui.add(top, title, 14);
         TextView sub = Ui.tv(this, "كل مواعيدك من كلاسروم الجامعة بمكان واحد", 15, 0xCCFFFFFF, false);
