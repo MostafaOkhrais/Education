@@ -24,6 +24,7 @@ import java.util.function.Supplier;
 public class MainActivity extends Activity {
     static boolean skipNetwork = false;      // للاختبارات
     static final String SITE = "https://thamara.tech";
+    static final String PRIVACY = "https://thamara.tech/classroom/privacy.html";
 
     Store store;
     Snap snap = new Snap();
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        checkUpdate();
         ui.removeCallbacks(ticker);
         ui.post(ticker);
     }
@@ -94,6 +96,11 @@ public class MainActivity extends Activity {
         snap = Snap.load(store);
         mine = new Mine(store);
         mine.prune(System.currentTimeMillis());
+    }
+
+    void checkUpdate() {
+        if (skipNetwork) return;
+        new Thread(() -> { if (Upd.check(this)) runOnUiThread(this::render); }).start();
     }
 
     Store global() { return new Store(this, ""); }
@@ -328,6 +335,14 @@ public class MainActivity extends Activity {
         if (content == null) return;
         ticks.clear();
         content.removeAllViews();
+        org.json.JSONObject up = Upd.available(this);
+        if (up != null) {
+            LinearLayout u = Ui.card(this);
+            u.addView(Ui.tv(this, L.f("تحديث جديد متوفر · {0}", up.optString("versionName")), 14, Ui.INK, true));
+            Ui.add(u, Ui.tv(this, "اضغط لتنزيل النسخة الجديدة", 12, Ui.ACCENT, false), 4);
+            u.setOnClickListener(v -> open(up.optString("url")));
+            Ui.add(content, u, 0);
+        }
         if (error != null) {
             LinearLayout e = Ui.card(this);
             e.setBackground(Ui.rect(this, Ui.dark ? 0xFF3A1F1A : 0xFFFBE9E4, 18));
@@ -479,7 +494,7 @@ public class MainActivity extends Activity {
         privacy.setPaintFlags(privacy.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         privacy.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 4));
         privacy.setOnClickListener(v -> {
-            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://thamara.tech/privacy"))); }
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY))); }
             catch (Exception ignored) { }
         });
         Ui.add(sheet, privacy, 2);

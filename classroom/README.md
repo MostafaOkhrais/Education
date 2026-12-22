@@ -51,3 +51,12 @@ export ANDROID_HOME=/opt/android-sdk
 - الكلاسروم ما فيه جدول محاضرات، فالتطبيق للواجبات والإعلانات والامتحانات.
 - ما بنقدر نسلّم الواجب من التطبيق (Google بتمنع التطبيقات الخارجية من التسليم)، فبنفتح الكلاسروم للتسليم.
 - «خلصتها» محلية بس ما بتغيّر شي عند المدرّس.
+
+## النشر (1.0.0)
+
+1. ارفع محتوى `site/classroom/` مع ملف الـ APK على `thamara.tech/classroom/`.
+2. Google Auth Platform ← Branding: رابط الخصوصية `https://thamara.tech/classroom/privacy.html`.
+3. Audience ← Publish app (بوضع Testing الدخول بينتهي كل 7 أيام).
+4. عميل OAuth المستخدم من نوع iOS، لأن عملاء Android ما عادوا يسمحوا بالـ custom URI scheme.
+
+لإصدار جديد: ارفع `versionCode`، ابنِ، ارفع الـ APK، وبعدين `version.json`.

@@ -3,6 +3,8 @@ package tech.thamara.classroom;
 // ترجمة النصوص للإنجليزي (المفتاح = النص العربي بالكود)
 final class En {
     static final String[][] PAIRS = {
+        {"تحديث جديد متوفر · {0}", "New update available · {0}"},
+        {"اضغط لتنزيل النسخة الجديدة", "Tap to download the new version"},
         {"كل مواعيدك من كلاسروم الجامعة بمكان واحد", "All your university Classroom deadlines in one place"},
         {"تسليم المشروع الأول", "Project 1 submission"},
         {"قواعد البيانات", "Databases"},

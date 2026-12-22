@@ -262,4 +262,12 @@ public class ClassroomTest {
         assertTrue(Auth.allGranted(merged));
         assertFalse(Auth.allGranted("openid " + c + "courses.readonly"));
     }
+
+    @Test public void updateFile() {
+        String j = "{\"versionCode\": 11, \"url\": \"https://thamara.tech/x.apk\"}";
+        assertTrue(Upd.newer(j, 10) != null);
+        assertTrue(Upd.newer(j, 11) == null);
+        assertTrue(Upd.newer(j.replace("https://", "http://"), 10) == null);
+        assertTrue(Upd.newer("", 10) == null);
+    }
 }

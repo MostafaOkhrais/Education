@@ -139,7 +139,7 @@ final class MoreView {
         card.addView(Ui.tv(a, "بياناتك عندك بس", 15, Ui.INK, true));
         Ui.add(card, Ui.tv(a, "التطبيق بيقرأ (قراءة فقط) المواد والواجبات وحالة تسليمك والإعلانات والمواد التعليمية من حسابك، وبيخزّنها على جهازك فقط. ما في سيرفر عندنا، وما بنشوف كلمة سرك. تقدر تسحب الصلاحية بأي وقت من myaccount.google.com/permissions.", 12, Ui.MUTED, false), 6);
         TextView pr = Ui.tv(a, "سياسة الخصوصية", 13, Ui.ACCENT, true);
-        pr.setOnClickListener(v -> a.open(MainActivity.SITE));
+        pr.setOnClickListener(v -> a.open(MainActivity.PRIVACY));
         Ui.add(card, pr, 10);
 
         TextView outBtn = Ui.button(a, "تسجيل الخروج من هالحساب", false);

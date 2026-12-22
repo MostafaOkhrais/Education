@@ -13,7 +13,7 @@ import java.util.Set;
 final class Store {
     // إعدادات عامة (مش مرتبطة بحساب)
     static final Set<String> GLOBAL = new HashSet<>(Arrays.asList(
-            "lang", "theme", "daily", "hour", "min", "items", "accts", "active", "next_id", "lastItem"));
+            "upd", "upd_t", "lang", "theme", "daily", "hour", "min", "items", "accts", "active", "next_id", "lastItem"));
 
     final SharedPreferences p;
     final String acct;
