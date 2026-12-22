@@ -73,6 +73,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (commentLink != null) {
+            String l = commentLink;
+            commentLink = null;
+            Cards.confirm(this, "بعتت التعليق على المنشور؟", "آه، علّقت ✓", () -> { mine.setCommented(l, true); render(); });
+        }
         checkUpdate();
         ui.removeCallbacks(ticker);
         ui.post(ticker);
@@ -222,6 +227,18 @@ public class MainActivity extends Activity {
         Runnable r = () -> t.setText(s.get());
         r.run();
         ticks.add(r);
+    }
+
+    String commentLink;   // منشور فتحناه للتعليق، وبنسأل عنه لما يرجع
+
+    // جوجل ما بتسمح لأي تطبيق يكتب تعليق، فبننسخ الكلمة وبنفتح المنشور والطالب بيلصقها
+    void comment(String link) {
+        if (link == null || link.isEmpty()) return;
+        ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                .setPrimaryClip(android.content.ClipData.newPlainText("comment", "تم"));
+        Toast.makeText(this, L.t("نسخنا «تم». الصقها بخانة التعليق وابعتها"), Toast.LENGTH_LONG).show();
+        commentLink = link;
+        open(link);
     }
 
     void open(String url) {

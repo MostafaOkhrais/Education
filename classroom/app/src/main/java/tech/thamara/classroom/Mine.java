@@ -10,6 +10,7 @@ import java.util.Iterator;
 final class Mine {
     final Store s;
     final HashSet<String> done = new HashSet<>();
+    final HashSet<String> commented = new HashSet<>();   // روابط المنشورات اللي علّقت عليها
     final JSONObject snz;
 
     Mine(Store s) {
@@ -17,6 +18,10 @@ final class Mine {
         try {
             JSONArray a = new JSONArray(s.get("mine_done", "[]"));
             for (int i = 0; i < a.length(); i++) done.add(a.getString(i));
+        } catch (Exception ignored) { }
+        try {
+            JSONArray a = new JSONArray(s.get("mine_com", "[]"));
+            for (int i = 0; i < a.length(); i++) commented.add(a.getString(i));
         } catch (Exception ignored) { }
         JSONObject o;
         try { o = new JSONObject(s.get("mine_snz", "{}")); } catch (Exception e) { o = new JSONObject(); }
@@ -31,6 +36,13 @@ final class Mine {
         JSONArray a = new JSONArray();
         for (String k : done) a.put(k);
         s.put("mine_done", a.toString());
+    }
+
+    void setCommented(String link, boolean c) {
+        if (c) commented.add(link); else commented.remove(link);
+        JSONArray a = new JSONArray();
+        for (String k : commented) a.put(k);
+        s.put("mine_com", a.toString());
     }
 
     long snooze(Snap.Work w) { return snz.optLong(w.key(), 0); }

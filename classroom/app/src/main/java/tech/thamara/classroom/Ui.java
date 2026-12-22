@@ -366,7 +366,10 @@ final class Ui {
         gl.gravity = Gravity.CENTER_HORIZONTAL;
         gl.bottomMargin = dp(a, 14);
         w.addView(grip, gl);
-        w.addView(content);
+        android.widget.ScrollView sv = new android.widget.ScrollView(a);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(content);
+        w.addView(sv, new LinearLayout.LayoutParams(-1, -2));
         d.setContentView(w);
         Window win = d.getWindow();
         win.setBackgroundDrawableResource(android.R.color.transparent);

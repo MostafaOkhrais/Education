@@ -63,16 +63,18 @@ public class ShotsTest {
         s.work.add(w(s, 0, T("واجب 2: التطبيع", "HW 2: Normalization"), now - 3 * d, false, 14, 20, true));
         s.work.add(w(s, 2, T("واجب الوحدة الأولى", "Unit 1 homework"), now - 2 * d, false, 9, 10, true));
         s.work.add(w(s, 1, T("واجب المصفوفات", "Matrices homework"), sod + 5 * h, false, -1, -1, true));
-        Snap.Ann a = new Snap.Ann(); a.cid = "c0"; a.course = names[0]; a.time = now / 1000 - 3600; a.link = "x";
+        Snap.Ann a = new Snap.Ann(); a.cid = "c0"; a.course = names[0]; a.time = now / 1000 - 3600; a.link = "x1";
         a.text = T("المحاضرة القادمة أونلاين الساعة 10 صباحاً، رابط الاجتماع بالمنشور المثبّت. الرجاء مراجعة الفصل الرابع قبل اللقاء.", "Next lecture is online at 10 AM, the meeting link is in the pinned post. Please review chapter 4 before we meet.");
         s.ann.add(a);
-        Snap.Ann b = new Snap.Ann(); b.cid = "c1"; b.course = names[1]; b.time = now / 1000 - 3 * 86400; b.link = "x";
+        Snap.Ann b = new Snap.Ann(); b.cid = "c1"; b.course = names[1]; b.time = now / 1000 - 3 * 86400; b.link = "x2";
         b.text = T("تم تأجيل الاختبار القصير ليوم الأحد.", "The quiz has been postponed to Sunday.");
         s.ann.add(b);
-        Snap.Mat m = new Snap.Mat(); m.cid = "c0"; m.course = names[0]; m.title = T("محاضرة 5: التطبيع", "Lecture 5: Normalization"); m.time = now / 1000 - 86400; m.link = "x";
+        Snap.Mat m = new Snap.Mat(); m.cid = "c0"; m.course = names[0]; m.title = T("محاضرة 5: التطبيع", "Lecture 5: Normalization"); m.time = now / 1000 - 86400; m.link = "x3";
         m.files.add("lecture5.pdf"); m.files.add(T("تمارين إضافية", "Extra exercises"));
         s.mat.add(m);
+        s.work.get(1).desc = T("حل الأسئلة من 1 إلى 5 صفحة 42، وارفع الحل ملف PDF واحد. الواجب فردي.\n📎 الوحدة الثالثة.pdf", "Solve questions 1 to 5 on page 42 and upload one PDF. Individual work.\n📎 unit3.pdf");
         s.save(st);
+        new Mine(st).setCommented("x2", true);
         new Mine(st).setDone(s.work.get(4), true);   // «خلصتها» بإيدي
     }
 
@@ -109,6 +111,15 @@ public class ShotsTest {
         a.selDay = Digest.weekStart(System.currentTimeMillis()) + 86400_000L; a.render(); shot(a, "01b_day"); a.selDay = 0;
         a.searchOpen = true; a.query = "اختبار"; a.render(); shot(a, "01c_search"); a.searchOpen = false; a.query = "";
         a.filter = "c0"; a.render(); shot(a, "01d_filter"); a.filter = "all";
+        a.filter = "c2"; a.render(); shot(a, "01e_desc"); a.scroll.scrollTo(0, 5000); shot(a, "01e_desc"); a.scroll.scrollTo(0, 0); a.filter = "all";
+        Cards.sheet(a, a.snap.work.get(1));
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        View sv = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+        Bitmap sb = Bitmap.createBitmap(1080, 1900, Bitmap.Config.ARGB_8888);
+        sv.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1900, View.MeasureSpec.AT_MOST));
+        sv.layout(0, 0, 1080, sv.getMeasuredHeight()); sv.draw(new Canvas(sb));
+        try (FileOutputStream o = new FileOutputStream(new File(OUT, "01f_sheet.png"))) { sb.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss();
         go(a, 1); shot(a, "02_calendar");
         go(a, 2); shot(a, "03_courses");
         a.courseId = "c0"; a.render(); shot(a, "03b_course");
@@ -153,7 +164,7 @@ public class ShotsTest {
     static void walk(View v, java.util.Set<String> bad) {
         if (v instanceof android.widget.TextView) {
             String t = String.valueOf(((android.widget.TextView) v).getText());
-            if (t.matches("(?s).*[\\u0600-\\u06FF].*") && !t.equals("العربية")) bad.add(t);
+            if (t.matches("(?s).*[\\u0600-\\u06FF].*") && !t.equals("العربية") && !t.equals("Comment “تم”")) bad.add(t);
         }
         if (v instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) v;

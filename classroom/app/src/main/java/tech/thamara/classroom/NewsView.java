@@ -54,6 +54,7 @@ final class NewsView {
         TextView body = Ui.tv(a, x.text, 14, Ui.INK, false);
         if (!open) { body.setMaxLines(3); body.setEllipsize(android.text.TextUtils.TruncateAt.END); }
         Ui.add(r, body, 8);
+        Ui.add(r, Cards.commentBtn(a, x.link), 10);
         if (open) {
             TextView go = Ui.tv(a, "افتحه بالكلاسروم", 13, Ui.ACCENT, true);
             go.setOnClickListener(v -> a.open(x.link));

@@ -140,6 +140,7 @@ final class CoursesView {
                 top.addView(Ui.tv(a, Ui.fmt(m.time, "d/M"), 11, Ui.HINT, false));
                 r.addView(top);
                 for (String f : m.files) Ui.add(r, Ui.tv(a, "• " + f, 12, Ui.MUTED, false), 4);
+                Ui.add(r, Cards.commentBtn(a, m.link), 10);
                 Ui.add(out, r, 8);
             }
         }

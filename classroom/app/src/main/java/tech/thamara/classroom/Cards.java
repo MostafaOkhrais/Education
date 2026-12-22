@@ -62,6 +62,12 @@ final class Cards {
             Ui.margin(ex, 8, 0, 0, 0);
         }
         Ui.add(txt, sub, 5);
+        if (!done && !w.desc.isEmpty()) {
+            TextView ds = Ui.tv(a, w.desc.replaceAll("\\s+", " "), 12, Ui.MUTED, false);
+            ds.setMaxLines(2);
+            ds.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            Ui.add(txt, ds, 6);
+        }
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(Ui.dp(a, 10));
         row.addView(txt, tl);
@@ -83,6 +89,19 @@ final class Cards {
         return r;
     }
 
+    // زر «علّق تم» تحت المنشور، ولما تعلّق بيصير علامة (الضغط عليها بيرجّع الزر)
+    static View commentBtn(MainActivity a, String link) {
+        boolean c = a.mine.commented.contains(link);
+        TextView t = Ui.chip(a, c ? "علّقت ✓" : "علّق «تم»", c ? Ui.OK : Ui.ACCENT, c ? Ui.alpha(Ui.OK, 0x22) : Ui.SOFT_GREEN);
+        t.setPadding(Ui.dp(a, 16), Ui.dp(a, 9), Ui.dp(a, 16), Ui.dp(a, 9));
+        t.setOnClickListener(v -> {
+            if (c) { a.mine.setCommented(link, false); a.render(); } else a.comment(link);
+        });
+        LinearLayout r = Ui.row(a);
+        r.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        return r;
+    }
+
     // ---------- نافذة خيارات الواجب ----------
 
     static void sheet(MainActivity a, Snap.Work w) {
@@ -90,6 +109,14 @@ final class Cards {
         c.addView(Ui.tv(a, w.title, 17, Ui.INK, true));
         Ui.add(c, Ui.tv(a, w.course, 13, Ui.MUTED, false), 4);
         if (w.due > 0) Ui.add(c, Ui.tv(a, Digest.fmtTime(w.due), 12, Ui.HINT, false), 4);
+        if (!w.desc.isEmpty()) {
+            TextView ds = Ui.tv(a, w.desc, 13, Ui.INK, false);
+            ds.setMaxLines(9);
+            ds.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            ds.setBackground(Ui.rect(a, Ui.CARD, 14));
+            ds.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
+            Ui.add(c, ds, 12);
+        }
         final Dialog[] d = new Dialog[1];
         boolean done = a.mine.isDone(w);
         if (!w.done) {
@@ -100,6 +127,7 @@ final class Cards {
             Ui.add(c, action(a, R.drawable.i_timer, "ذكّرني بكرا الصبح", v -> { d[0].dismiss(); snooze(a, w, tomorrowMorning()); }), 6);
         }
         if (w.due > 0) Ui.add(c, action(a, R.drawable.i_cal, "أضفه لتقويم الجوال", v -> { d[0].dismiss(); toCalendar(a, w); }), 6);
+        Ui.add(c, action(a, R.drawable.i_edit, "علّق «تم»", v -> { d[0].dismiss(); a.comment(w.link); }), 6);
         Ui.add(c, action(a, R.drawable.i_school, "افتحه بالكلاسروم", v -> { d[0].dismiss(); a.open(w.link); }), 6);
         d[0] = Ui.sheet(a, c);
         d[0].show();

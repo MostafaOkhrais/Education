@@ -57,6 +57,7 @@ final class Classroom {
         x.cid = c.id;
         x.course = c.name;
         x.title = w.optString("title", "(بدون عنوان)");
+        x.desc = withFiles(w.optString("description", ""), w);
         x.link = w.optString("alternateLink", c.link);
         x.type = w.optString("workType");
         x.due = dueSec(w);
@@ -69,13 +70,40 @@ final class Classroom {
         return x;
     }
 
+    // أسماء المرفقات (ملف درايف، رابط، يوتيوب، فورم)
+    static List<String> files(JSONObject m) {
+        List<String> out = new ArrayList<>();
+        JSONArray a = m.optJSONArray("materials");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            JSONObject d = o.optJSONObject("driveFile"), l = o.optJSONObject("link"),
+                    y = o.optJSONObject("youtubeVideo"), f = o.optJSONObject("form");
+            String t = "";
+            if (d != null && d.optJSONObject("driveFile") != null) t = d.optJSONObject("driveFile").optString("title");
+            else if (l != null) t = l.optString("title", l.optString("url"));
+            else if (y != null) t = y.optString("title");
+            else if (f != null) t = f.optString("title");
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
+    // النص (مختصر لو طويل) وتحته أسماء المرفقات
+    static String withFiles(String text, JSONObject o) {
+        text = text.trim();
+        StringBuilder b = new StringBuilder(text.length() > 600 ? text.substring(0, 600) + "…" : text);
+        for (String f : files(o)) b.append(b.length() == 0 ? "" : "\n").append("📎 ").append(f);
+        return b.toString();
+    }
+
     static Snap.Ann ann(Snap.Course c, JSONObject a) {
-        String text = a.optString("text", "").trim();
+        String text = withFiles(a.optString("text", ""), a);   // منشور فيه ملف بس لازم يظهر برضه
         if (text.isEmpty()) return null;
         Snap.Ann x = new Snap.Ann();
         x.cid = c.id;
         x.course = c.name;
-        x.text = text.length() > 600 ? text.substring(0, 600) + "…" : text;
+        x.text = text;
         x.link = a.optString("alternateLink", c.link);
         x.time = iso(a.optString("updateTime", a.optString("creationTime", "")));
         return x;
@@ -107,17 +135,7 @@ final class Classroom {
         if (x.text.length() > 300) x.text = x.text.substring(0, 300) + "…";
         x.link = m.optString("alternateLink", c.link);
         x.time = iso(m.optString("updateTime", m.optString("creationTime", "")));
-        JSONArray a = m.optJSONArray("materials");
-        for (int i = 0; a != null && i < a.length(); i++) {
-            JSONObject o = a.optJSONObject(i);
-            if (o == null) continue;
-            String t = "";
-            if (o.has("driveFile")) t = o.optJSONObject("driveFile").optJSONObject("driveFile").optString("title");
-            else if (o.has("link")) t = o.optJSONObject("link").optString("title", o.optJSONObject("link").optString("url"));
-            else if (o.has("youtubeVideo")) t = o.optJSONObject("youtubeVideo").optString("title");
-            else if (o.has("form")) t = o.optJSONObject("form").optString("title");
-            if (!t.isEmpty()) x.files.add(t);
-        }
+        x.files.addAll(files(m));
         return x;
     }
 

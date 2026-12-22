@@ -3,6 +3,11 @@ package tech.thamara.classroom;
 // ترجمة النصوص للإنجليزي (المفتاح = النص العربي بالكود)
 final class En {
     static final String[][] PAIRS = {
+        {"علّق «تم»", "Comment “تم”"},
+        {"علّقت ✓", "Commented ✓"},
+        {"نسخنا «تم». الصقها بخانة التعليق وابعتها", "Copied “تم”. Paste it in the comment box and send"},
+        {"بعتت التعليق على المنشور؟", "Did you post the comment?"},
+        {"آه، علّقت ✓", "Yes, I commented ✓"},
         {"تحديث جديد متوفر · {0}", "New update available · {0}"},
         {"اضغط لتنزيل النسخة الجديدة", "Tap to download the new version"},
         {"كل مواعيدك من كلاسروم الجامعة بمكان واحد", "All your university Classroom deadlines in one place"},

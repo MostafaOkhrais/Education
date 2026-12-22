@@ -272,4 +272,27 @@ public class ClassroomTest {
         assertTrue(Upd.newer(j.replace("https://", "http://"), 10) == null);
         assertTrue(Upd.newer("", 10) == null);
     }
+
+    @Test public void descriptionAndFileOnlyPosts() throws Exception {
+        String f = "\"materials\":[{\"driveFile\":{\"driveFile\":{\"title\":\"محاضرة 3.pdf\"}}},{\"link\":{\"url\":\"https://x.y\"}}]";
+        Snap.Work w = Classroom.work(course(), new JSONObject("{\"id\":\"1\",\"title\":\"t\",\"description\":\" حل السؤال \"," + f + "}"), null);
+        assertEquals("حل السؤال\n📎 محاضرة 3.pdf\n📎 https://x.y", w.desc);
+        assertEquals("", Classroom.work(course(), new JSONObject("{\"title\":\"t\"}"), null).desc);
+        // منشور بدون نص بس فيه ملف
+        assertTrue(Classroom.ann(course(), new JSONObject("{" + f + "}")).text.startsWith("📎 محاضرة 3.pdf"));
+        Snap s = new Snap(); s.work.add(w);
+        assertEquals(w.desc, Snap.fromJson(s.toJson()).work.get(0).desc);
+    }
+
+    @Test public void commentCopiesWordAndOpensPost() {
+        android.app.Application app = org.robolectric.RuntimeEnvironment.getApplication();
+        ShotsTest.seed(app);
+        MainActivity a = ShotsTest.start();
+        a.comment("https://classroom.google.com/c/1/p/2");
+        assertEquals("تم", ((android.content.ClipboardManager) app.getSystemService("clipboard")).getPrimaryClip().getItemAt(0).getText().toString());
+        assertEquals("https://classroom.google.com/c/1/p/2", org.robolectric.Shadows.shadowOf(a).getNextStartedActivity().getDataString());
+        assertFalse(a.mine.commented.contains("https://classroom.google.com/c/1/p/2"));   // ما بنعلّمها قبل ما يأكد
+        a.mine.setCommented("k", true);
+        assertTrue(new Mine(a.store).commented.contains("k"));
+    }
 }

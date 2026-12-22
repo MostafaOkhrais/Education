@@ -14,6 +14,7 @@ final class Snap {
 
     static final class Work {
         String id, cid, course, title, link, type;
+        String desc = "";  // وصف التكليف + أسماء المرفقات
         long due;          // ثواني (0 = بدون موعد)
         boolean done;      // مسلَّم (أو مرجَّع)
         boolean exam;      // شكله امتحان/اختبار
@@ -52,7 +53,7 @@ final class Snap {
             o.put("courses", c);
             JSONArray w = new JSONArray();
             for (Work x : work) w.put(new JSONObject().put("id", x.id).put("cid", x.cid).put("c", x.course).put("n", x.title)
-                    .put("l", x.link).put("ty", x.type).put("d", x.due).put("done", x.done).put("ex", x.exam).put("m", x.max).put("g", x.grade));
+                    .put("x", x.desc).put("l", x.link).put("ty", x.type).put("d", x.due).put("done", x.done).put("ex", x.exam).put("m", x.max).put("g", x.grade));
             o.put("work", w);
             JSONArray a = new JSONArray();
             for (Ann x : ann) a.put(new JSONObject().put("cid", x.cid).put("c", x.course).put("x", x.text).put("l", x.link).put("t", x.time));
@@ -93,7 +94,7 @@ final class Snap {
                 Work x = new Work();
                 x.id = j.optString("id"); x.cid = j.optString("cid"); x.course = j.optString("c"); x.title = j.optString("n");
                 x.link = j.optString("l"); x.type = j.optString("ty"); x.due = j.optLong("d"); x.done = j.optBoolean("done");
-                x.exam = j.optBoolean("ex"); x.max = j.optDouble("m", -1); x.grade = j.optDouble("g", -1);
+                x.exam = j.optBoolean("ex"); x.desc = j.optString("x"); x.max = j.optDouble("m", -1); x.grade = j.optDouble("g", -1);
                 r.work.add(x);
             }
             JSONArray a = o.optJSONArray("ann");
