@@ -379,45 +379,143 @@ public class MainActivity extends Activity {
         root.addView(new Ui.Deco(this), new FrameLayout.LayoutParams(-1, -1));
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
         LinearLayout col = Ui.col(this);
+
+        LinearLayout top = Ui.col(this);
         int p = Ui.dp(this, 24);
-        col.setPadding(p, Ui.dp(this, 64), p, p);
+        top.setPadding(p, Ui.dp(this, 18), p, 0);
+
+        // زر اللغة
+        TextView lang = Ui.tv(this, L.rtl ? "English" : "العربية", 13, Ui.WHITE, true);
+        lang.setBackground(Ui.rect(this, 0x22FFFFFF, 20));
+        lang.setPadding(Ui.dp(this, 14), Ui.dp(this, 7), Ui.dp(this, 14), Ui.dp(this, 7));
+        lang.setOnClickListener(v -> { global().put("lang", L.rtl ? "en" : "ar"); recreate(); });
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+        ll.gravity = Gravity.END;
+        top.addView(lang, ll);
+
         android.widget.ImageView logo = new android.widget.ImageView(this);
         logo.setImageResource(R.drawable.logo_mark);
-        col.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 64)));
-        Ui.add(col, Ui.tv(this, "ثمرة كلاسروم", 30, Ui.WHITE, true), 20);
-        Ui.add(col, Ui.tv(this, "واجباتك وامتحاناتك وإعلانات موادك بمكان واحد، من حساب جامعتك.", 15, 0xCCFFFFFF, false), 8);
-        feature(col, R.drawable.i_tasks, "الواجبات المتاحة والمتأخرة");
-        feature(col, R.drawable.i_timer, "امتحانات واختبارات قريبة");
-        feature(col, R.drawable.i_bell, "تذكير قبل كل موعد وملخص كل صبح");
-        feature(col, R.drawable.i_chart, "علاماتك ومعدّلك بكل مادة");
+        logo.setBackground(Ui.rect(this, 0x1FFFFFFF, 26));
+        int lp = Ui.dp(this, 16);
+        logo.setPadding(lp, lp, lp, lp);
+        LinearLayout.LayoutParams lg = new LinearLayout.LayoutParams(Ui.dp(this, 92), Ui.dp(this, 92));
+        lg.gravity = Gravity.CENTER_HORIZONTAL;
+        lg.topMargin = Ui.dp(this, 4);
+        top.addView(logo, lg);
+
+        TextView title = Ui.tv(this, "ثمرة كلاسروم", 30, Ui.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        Ui.add(top, title, 14);
+        TextView sub = Ui.tv(this, "كل مواعيدك من كلاسروم الجامعة بمكان واحد", 15, 0xCCFFFFFF, false);
+        sub.setGravity(Gravity.CENTER);
+        Ui.add(top, sub, 4);
+
+        // مثال على شكل التطبيق من جوّا
+        View c1 = sample(R.drawable.i_tasks, Ui.TERRA, "تسليم المشروع الأول", "قواعد البيانات", "اليوم");
+        View c2 = sample(R.drawable.i_timer, 0xFF3F6FA8, "اختبار قصير", "هندسة البرمجيات", "بكرا");
+        View c3 = sample(R.drawable.i_chart, 0xFF2F7D5B, "علامة الواجب الثاني", "الشبكات", "18/20");
+        Ui.add(top, c1, 26);
+        Ui.add(top, c2, 10);
+        Ui.add(top, c3, 10);
+        TextView ex = Ui.tv(this, "مثال توضيحي", 11, 0x88FFFFFF, false);
+        ex.setGravity(Gravity.CENTER);
+        Ui.add(top, ex, 8);
+        col.addView(top, new LinearLayout.LayoutParams(-1, -2));
         col.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
 
-        LinearLayout card = Ui.col(this);
-        card.setBackground(Ui.rect(this, 0xFFF7F5F0, 24));
-        int q = Ui.dp(this, 18);
-        card.setPadding(q, q, q, q);
-        if (error != null) Ui.add(card, Ui.tv(this, error, 13, Ui.DANGER, true), 0);
-        if (loading) Ui.add(card, Ui.tv(this, "لحظة… بنكمّل الدخول", 14, Ui.MUTED, true), 0);
-        TextView btn = Ui.button(this, "سجّل الدخول بحساب Google", true);
-        btn.setOnClickListener(v -> startLogin());
-        Ui.add(card, btn, error != null || loading ? 12 : 0);
-        TextView note = Ui.tv(this, "استخدم إيميل الجامعة. قراءة فقط، وما بنشوف كلمة السر، والبيانات بتضل على جهازك.", 12, 0xFF66776E, false);
+        // اللوحة السفلية
+        LinearLayout sheet = Ui.col(this);
+        android.graphics.drawable.GradientDrawable bg = Ui.rect(this, 0xFFF7F5F0, 0);
+        float r = Ui.dp(this, 30);
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        sheet.setBackground(bg);
+        sheet.setPadding(p, Ui.dp(this, 22), p, Ui.dp(this, 20));
+
+        LinearLayout trust = Ui.row(this);
+        trust.setGravity(Gravity.CENTER);
+        for (String t : new String[]{"قراءة فقط", "بدون كلمة سر", "على جهازك"}) {
+            TextView chip = Ui.chip(this, "✓ " + L.t(t), 0xFF1F5A43, 0x1A2F7D5B);
+            trust.addView(chip);
+            Ui.margin(chip, 3, 0, 3, 0);
+        }
+        sheet.addView(trust, new LinearLayout.LayoutParams(-1, -2));
+
+        if (error != null) {
+            TextView err = Ui.tv(this, error, 13, 0xFFB3261E, true);
+            err.setGravity(Gravity.CENTER);
+            err.setBackground(Ui.rect(this, 0x14B3261E, 14));
+            int e = Ui.dp(this, 12);
+            err.setPadding(e, e, e, e);
+            Ui.add(sheet, err, 14);
+        }
+
+        LinearLayout btn = Ui.row(this);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinimumHeight(Ui.dp(this, 56));
+        android.graphics.drawable.GradientDrawable white = Ui.stroke(this, 0xFFFFFFFF, 0xFFD5D9D6, 16, 1.2f);
+        btn.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x22143326), white, null));
+        if (loading) {
+            android.widget.ProgressBar pb = new android.widget.ProgressBar(this);
+            btn.addView(pb, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
+        } else {
+            android.widget.ImageView g = new android.widget.ImageView(this);
+            g.setImageResource(R.drawable.g_logo);
+            btn.addView(g, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
+        }
+        TextView bt = Ui.tv(this, loading ? "لحظة… بنكمّل الدخول" : "المتابعة بحساب Google", 16, 0xFF1F1F1F, true);
+        btn.addView(bt);
+        Ui.margin(bt, 12, 0, 0, 0);
+        if (!loading) btn.setOnClickListener(v -> startLogin());
+        Ui.add(sheet, btn, 16);
+
+        TextView note = Ui.tv(this, "استخدم إيميل الجامعة", 12, 0xFF66776E, false);
         note.setGravity(Gravity.CENTER);
-        Ui.add(card, note, 12);
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
-        cl.topMargin = Ui.dp(this, 28);
-        col.addView(card, cl);
+        Ui.add(sheet, note, 10);
+        TextView privacy = Ui.tv(this, "سياسة الخصوصية", 12, 0xFF1F5A43, true);
+        privacy.setGravity(Gravity.CENTER);
+        privacy.setPaintFlags(privacy.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        privacy.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 4));
+        privacy.setOnClickListener(v -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://thamara.tech/privacy"))); }
+            catch (Exception ignored) { }
+        });
+        Ui.add(sheet, privacy, 2);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = Ui.dp(this, 16);
+        col.addView(sheet, sl);
+
         sv.addView(col, new FrameLayout.LayoutParams(-1, -1));
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+
+        if (error == null && !loading) {
+            Ui.rise(c1, 80);
+            Ui.rise(c2, 180);
+            Ui.rise(c3, 280);
+        }
     }
 
-    void feature(LinearLayout col, int icon, String s) {
+    // كرت صغير بيورّي الطالب شو رح يشوف
+    View sample(int icon, int color, String title, String course, String when) {
         LinearLayout r = Ui.row(this);
-        r.addView(Ui.icon(this, icon, Ui.TERRA, 22));
-        TextView t = Ui.tv(this, s, 14, Ui.WHITE, false);
-        r.addView(t);
-        Ui.margin(t, 12, 0, 0, 0);
-        Ui.add(col, r, 14);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setBackground(Ui.rect(this, 0xFFF7F5F0, 18));
+        int q = Ui.dp(this, 12);
+        r.setPadding(q, q, q, q);
+        android.widget.ImageView i = Ui.icon(this, icon, color, 20);
+        i.setBackground(Ui.rect(this, Ui.alpha(color, 0x22), 12));
+        int ip = Ui.dp(this, 9);
+        i.setPadding(ip, ip, ip, ip);
+        r.addView(i, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
+        LinearLayout c = Ui.col(this);
+        c.addView(Ui.tv(this, title, 14, 0xFF14261D, true));
+        c.addView(Ui.tv(this, course, 12, 0xFF66776E, false));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
+        cl.setMarginStart(Ui.dp(this, 12));
+        r.addView(c, cl);
+        r.addView(Ui.chip(this, L.t(when), color, Ui.alpha(color, 0x1F)));
+        return r;
     }
 }

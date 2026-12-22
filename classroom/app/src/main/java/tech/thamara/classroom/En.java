@@ -3,6 +3,19 @@ package tech.thamara.classroom;
 // ترجمة النصوص للإنجليزي (المفتاح = النص العربي بالكود)
 final class En {
     static final String[][] PAIRS = {
+        {"كل مواعيدك من كلاسروم الجامعة بمكان واحد", "All your university Classroom deadlines in one place"},
+        {"تسليم المشروع الأول", "Project 1 submission"},
+        {"قواعد البيانات", "Databases"},
+        {"اختبار قصير", "Short quiz"},
+        {"هندسة البرمجيات", "Software Engineering"},
+        {"علامة الواجب الثاني", "Assignment 2 grade"},
+        {"الشبكات", "Networks"},
+        {"مثال توضيحي", "Sample preview"},
+        {"قراءة فقط", "Read-only"},
+        {"بدون كلمة سر", "No password"},
+        {"على جهازك", "Private"},
+        {"المتابعة بحساب Google", "Continue with Google"},
+        {"استخدم إيميل الجامعة", "Use your university email"},
         {"واجهة Classroom غير مفعّلة بمشروع Google Cloud (فعّل Google Classroom API).", "The Classroom API isn't enabled in the Google Cloud project (enable Google Classroom API)."},
         {"إدارة الجامعة مانعة الدخول لهالتطبيق على حساب الطلاب.", "Your university blocks this app for student accounts."},
         {"انتهت صلاحية الدخول، سجّل دخول من جديد.", "Your sign-in expired. Please sign in again."},

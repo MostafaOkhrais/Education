@@ -96,7 +96,10 @@ public class ShotsTest {
     static void go(MainActivity a, int tab) { a.tab = tab; a.buildNav(); a.render(); }
 
     @Test public void login() throws Exception {
-        shot(start(), "00_login");
+        MainActivity a = start();
+        shot(a, "00_login");
+        a.error = "لازم توافق على كل الصلاحيات (قراءة فقط) عشان التطبيق يشتغل."; a.build(); shot(a, "00b_login_error");
+        a.error = null; a.global().put("lang", "en"); Ui.theme(a); a.build(); shot(a, "00c_login_en");
     }
 
     @Test public void screens() throws Exception {
