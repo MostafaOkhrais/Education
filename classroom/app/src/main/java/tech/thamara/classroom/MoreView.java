@@ -137,7 +137,8 @@ final class MoreView {
     static void privacy(MainActivity a, LinearLayout out) {
         LinearLayout card = section(a, out, "الخصوصية");
         card.addView(Ui.tv(a, "بياناتك عندك بس", 15, Ui.INK, true));
-        Ui.add(card, Ui.tv(a, "التطبيق بيقرأ (قراءة فقط) المواد والواجبات وحالة تسليمك والإعلانات والمواد التعليمية من حسابك، وبيخزّنها على جهازك فقط. ما في سيرفر عندنا، وما بنشوف كلمة سرك. تقدر تسحب الصلاحية بأي وقت من myaccount.google.com/permissions.", 12, Ui.MUTED, false), 6);
+        Ui.add(card, Ui.tv(a, "التطبيق بيقرأ (قراءة فقط) المواد والواجبات وحالة تسليمك والإعلانات والمواد التعليمية من حسابك، وبيخزّنها على جهازك فقط. ما بيوصلنا منها شي، وما بنشوف كلمة سرك. تقدر تسحب الصلاحية بأي وقت من myaccount.google.com/permissions.", 12, Ui.MUTED, false), 6);
+        Ui.add(card, Ui.tv(a, "يرسل التطبيق عند فتحه رقماً عشوائياً ينشئه بنفسه مع اسم التطبيق ورقم الإصدار ونوع المنصة، لعدّ التثبيتات والمستخدمين النشطين. لا يُرسل اسمك أو بريدك أو أي من محتوى التطبيق، ولا يُسجَّل عنوان IP.", 12, Ui.MUTED, false), 6);
         TextView pr = Ui.tv(a, "سياسة الخصوصية", 13, Ui.ACCENT, true);
         pr.setOnClickListener(v -> a.open(MainActivity.PRIVACY));
         Ui.add(card, pr, 10);

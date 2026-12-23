@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ping.install(this);
         Ui.theme(this);
         reload();
         build();

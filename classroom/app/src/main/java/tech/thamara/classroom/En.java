@@ -3,6 +3,7 @@ package tech.thamara.classroom;
 // ترجمة النصوص للإنجليزي (المفتاح = النص العربي بالكود)
 final class En {
     static final String[][] PAIRS = {
+        {"يرسل التطبيق عند فتحه رقماً عشوائياً ينشئه بنفسه مع اسم التطبيق ورقم الإصدار ونوع المنصة، لعدّ التثبيتات والمستخدمين النشطين. لا يُرسل اسمك أو بريدك أو أي من محتوى التطبيق، ولا يُسجَّل عنوان IP.", "When opened, the app sends a random number it generates itself, along with the app name, version and platform, to count installs and active users. Your name, email and app content are never sent, and your IP address is not logged."},
         {"النت ضعيف أو انقطع، جرّب بعد شوي.", "The connection is weak or dropped, try again shortly."},
         {"علّق «تم»", "Comment “تم”"},
         {"علّقت ✓", "Commented ✓"},
@@ -125,7 +126,7 @@ final class En {
         {"العربية", "العربية"},
         {"الخصوصية", "Privacy"},
         {"بياناتك عندك بس", "Your data stays with you"},
-        {"التطبيق بيقرأ (قراءة فقط) المواد والواجبات وحالة تسليمك والإعلانات والمواد التعليمية من حسابك، وبيخزّنها على جهازك فقط. ما في سيرفر عندنا، وما بنشوف كلمة سرك. تقدر تسحب الصلاحية بأي وقت من myaccount.google.com/permissions.", "The app reads (read-only) your courses, assignments, submission status, announcements and course materials from your account and stores them only on your device. We have no server and never see your password. You can revoke access any time at myaccount.google.com/permissions."},
+        {"التطبيق بيقرأ (قراءة فقط) المواد والواجبات وحالة تسليمك والإعلانات والمواد التعليمية من حسابك، وبيخزّنها على جهازك فقط. ما بيوصلنا منها شي، وما بنشوف كلمة سرك. تقدر تسحب الصلاحية بأي وقت من myaccount.google.com/permissions.", "The app reads (read-only) your courses, assignments, submission status, announcements and course materials from your account and stores them only on your device. None of it reaches us, and we never see your password. You can revoke access any time at myaccount.google.com/permissions."},
         {"سياسة الخصوصية", "Privacy policy"},
         {"تسجيل الخروج من هالحساب", "Sign out of this account"},
         {"بدك تطلع من هالحساب؟ بنمسح بياناته من الجهاز.", "Sign out of this account? Its data will be deleted from this device."},

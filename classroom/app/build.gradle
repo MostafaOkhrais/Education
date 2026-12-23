@@ -11,8 +11,8 @@ android {
         applicationId 'tech.thamara.classroom'
         minSdk 23
         targetSdk 34
-        versionCode 16
-        versionName '1.1.1'
+        versionCode 17
+        versionName '1.1.2'
         buildConfigField 'String', 'CLIENT_ID', "\"${clientId}\""
         manifestPlaceholders = [oauthScheme: oauthScheme]
     }

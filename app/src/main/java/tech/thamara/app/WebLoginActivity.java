@@ -22,6 +22,7 @@ public class WebLoginActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ping.install(this);
         Ui.theme(this);
         final String base = getIntent().getStringExtra("url");
         if (base == null) { finish(); return; }

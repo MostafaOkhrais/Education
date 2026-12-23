@@ -1,8 +1,8 @@
 {
-  "versionCode": 12,
+  "versionCode": 13,
   "minVersionCode": 0,
-  "versionName": "1.6.2",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.6.2.apk",
-  "notes_ar": "جامعات مدينة غزة بتظهر أول قائمة الجامعات",
-  "notes_en": "Gaza City universities now appear first in the universities list"
+  "versionName": "1.6.3",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.6.3.apk",
+  "notes_ar": "عدّاد تثبيتات مجهول الهوية، وتحديث سياسة الخصوصية",
+  "notes_en": "Anonymous install counter and updated privacy policy"
 }
