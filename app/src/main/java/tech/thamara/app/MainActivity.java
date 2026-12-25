@@ -390,11 +390,14 @@ public class MainActivity extends Activity {
         switch (t) {
             case 0: return new String[]{"events", "notifs", "courses"};
             case 1: return new String[]{"courses"};
-            case 2: return new String[]{"events"};
+            case 2: return new String[]{"events", "asg"};
             case 3: return new String[]{"grades"};
             default: return new String[]{};
         }
     }
+
+    // واجبات بدون موعد بدها طلب لكل مادة، فما بنعيدها كثير
+    static long maxAge(String k) { return k.equals("asg") ? 1800_000 : 300_000; }
 
     void render(boolean refresh) {
         final int my = ++gen;
@@ -402,19 +405,27 @@ public class MainActivity extends Activity {
         final String[] keys = keysFor(tab);
         if (keys.length == 0) return;
         boolean stale = refresh;
-        for (String k : keys) if (st.get("c_" + k) == null || System.currentTimeMillis() - st.getLong("t_" + k) > 300_000) stale = true;
+        for (String k : keys) if (st.get("c_" + k) == null || System.currentTimeMillis() - st.getLong("t_" + k) > maxAge(k)) stale = true;
         if (!stale || skipNetwork) return;
         setLoading(true);
         io.execute(() -> {
             String problem = null;
             boolean expired = false;
             for (String k : keys) {
+                if (k.equals("asg")) {
+                    if (!refresh && st.get("c_asg") != null && System.currentTimeMillis() - st.getLong("t_asg") < maxAge(k)) continue;
+                    ui.post(() -> { if (!isDestroyed() && my == gen) draw(); });   // الباقي جاهز، ما نستنى هاي
+                }
                 try {
                     String d = mo.fetch(k);
                     if (k.equals("events")) Reminders.schedule(this, d);
                     Widget.refresh(this);
                 } catch (Moodle.Expired e) { expired = true; problem = Moodle.why(e); break; }
-                catch (Exception e) { problem = Moodle.why(e); }
+                catch (Exception e) {
+                    if (!k.equals("asg")) { problem = Moodle.why(e); continue; }
+                    if (st.get("c_asg") == null) st.put("c_asg", "{\"events\":[]}");
+                    st.putLong("t_asg", System.currentTimeMillis());
+                }
             }
             final String pr = problem;
             final boolean ex = expired;
@@ -705,8 +716,8 @@ public class MainActivity extends Activity {
 
     View eventRow(final JSONObject e) {
         long ts = e.optLong("timesort");
-        boolean isLate = ts < System.currentTimeMillis() / 1000;
-        int col = isLate ? Ui.DANGER : Ui.urgency(ts);
+        boolean isLate = ts > 0 && ts < System.currentTimeMillis() / 1000;
+        int col = ts <= 0 ? Ui.ACCENT : isLate ? Ui.DANGER : Ui.urgency(ts);
         LinearLayout c = Ui.card(this);
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
@@ -719,10 +730,9 @@ public class MainActivity extends Activity {
         if (co != null) { TextView s = Ui.tv(this, co.optString("fullname"), 12, Ui.MUTED, false); t.addView(s); Ui.margin(s, 0, 3, 0, 0); }
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(Ui.dp(this, 12)); tl.setMarginEnd(Ui.dp(this, 8));
-        TextView when = Ui.tv(this, Ui.fmt(ts, "EEE d MMM، h:mm a"), 11, Ui.MUTED, false);
-        t.addView(when); Ui.margin(when, 0, 3, 0, 0);
+        if (ts > 0) { TextView when = Ui.tv(this, Ui.fmt(ts, "EEE d MMM، h:mm a"), 11, Ui.MUTED, false); t.addView(when); Ui.margin(when, 0, 3, 0, 0); }
         c.addView(t, tl);
-        c.addView(Ui.chip(this, isLate ? Ui.ago(ts) : Ui.rel(ts), col, (col & 0x00FFFFFF) | 0x1F000000));
+        c.addView(Ui.chip(this, ts <= 0 ? "بدون موعد" : isLate ? Ui.ago(ts) : Ui.rel(ts), col, (col & 0x00FFFFFF) | 0x1F000000));
         c.setOnClickListener(x -> taskSheet(e));
         return c;
     }
@@ -782,13 +792,13 @@ public class MainActivity extends Activity {
         final String key = Store.evKey(e);
         final boolean done = st.isDone(key);
         final long ts = e.optLong("timesort");
-        final boolean isLate = ts < System.currentTimeMillis() / 1000;
+        final boolean isLate = ts > 0 && ts < System.currentTimeMillis() / 1000;
         final String url = e.optString("url");
         LinearLayout c = Ui.col(this);
         c.addView(Ui.tv(this, android.text.Html.fromHtml(e.optString("name")).toString(), 18, Ui.INK, true));
         JSONObject co = e.optJSONObject("course");
         if (co != null) Ui.add(c, Ui.tv(this, co.optString("fullname"), 13, Ui.MUTED, false), 4);
-        Ui.add(c, Ui.tv(this, Ui.fmt(ts, "EEEE d MMMM، h:mm a") + "  ·  " + (isLate ? Ui.ago(ts) : Ui.rel(ts)), 13, isLate ? Ui.DANGER : Ui.ACCENT, true), 8);
+        Ui.add(c, Ui.tv(this, ts <= 0 ? L.t("بدون موعد تسليم") : Ui.fmt(ts, "EEEE d MMMM، h:mm a") + "  ·  " + (isLate ? Ui.ago(ts) : Ui.rel(ts)), 13, isLate ? Ui.DANGER : Ui.ACCENT, true), 8);
         final Dialog[] d = new Dialog[1];
         if (url.contains("/mod/assign/") && !done) {
             TextView sb = Ui.button(this, "سلّم من الجوال", true);
@@ -836,8 +846,9 @@ public class MainActivity extends Activity {
         pageTitle("المهام", "مرتبة حسب الأقرب، وتذكير قبل بيوم وبساعتين");
         JSONArray all = cached("events", "events");
         if (all == null) { if (banner != null) put(emptyState("تعذّر جلب المهام", "اضغط تحديث للمحاولة"), 10); else put(Ui.skeleton(this, 4), 18); return; }
-        final JSONArray open = split(all, false), late = split(all, true), dn = doneList(all);
-        put(seg(new String[]{L.f("متاحة ({0})", open.length()), L.f("فاتها ({0})", late.length()), L.f("منجزة ({0})", dn.length())}, taskView,
+        final JSONArray open = split(all, false), late = split(all, true), dn = doneList(all), nd = new JSONArray(), asg = cached("asg", "events");
+        for (int i = 0; asg != null && i < asg.length(); i++) (st.isDone(Store.evKey(asg.optJSONObject(i))) ? dn : nd).put(asg.optJSONObject(i));
+        put(seg(new String[]{L.f("متاحة ({0})", open.length() + nd.length()), L.f("فاتها ({0})", late.length()), L.f("منجزة ({0})", dn.length())}, taskView,
                 i -> { taskView = i; render(false); }), 14);
         if (taskView == 2) {
             if (dn.length() == 0) { put(emptyState("ما في واجبات منجزة", "اضغط على أي واجب واختر «تم» لتنقله هون"), 10); return; }
@@ -851,7 +862,7 @@ public class MainActivity extends Activity {
             return;
         }
         JSONArray ev = open;
-        if (ev.length() == 0) { put(emptyState("ما في واجبات متاحة للتسليم", "كل شي تمام ✓"), 10); return; }
+        if (ev.length() + nd.length() == 0) { put(emptyState("ما في واجبات متاحة للتسليم", "كل شي تمام ✓"), 10); return; }
         Map<String, JSONArray> groups = new LinkedHashMap<>();
         for (String k : new String[]{"اليوم", "غداً", "هذا الأسبوع", "لاحقاً"}) groups.put(k, new JSONArray());
         for (int i = 0; i < ev.length(); i++) groups.get(Ui.bucket(ev.optJSONObject(i).optLong("timesort"))).put(ev.optJSONObject(i));
@@ -864,6 +875,14 @@ public class MainActivity extends Activity {
             Ui.margin(h.getChildAt(1), 8, 0, 0, 0);
             put(h, 22);
             for (int i = 0; i < g.getValue().length(); i++) put(eventRow(g.getValue().optJSONObject(i)), 10);
+        }
+        if (nd.length() > 0) {
+            LinearLayout h = Ui.row(this);
+            h.addView(Ui.tv(this, "بدون موعد تسليم", 15, Ui.ACCENT, true));
+            h.addView(Ui.chip(this, String.valueOf(nd.length()), Ui.MUTED, Ui.SAND));
+            Ui.margin(h.getChildAt(1), 8, 0, 0, 0);
+            put(h, 22);
+            for (int i = 0; i < nd.length(); i++) put(eventRow(nd.optJSONObject(i)), 10);
         }
     }
 

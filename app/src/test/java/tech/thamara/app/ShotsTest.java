@@ -77,6 +77,8 @@ public class ShotsTest {
         seed(org.robolectric.RuntimeEnvironment.getApplication());
         MainActivity.skipNetwork = true;
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.st.put("c_asg", "{\"events\":[{\"id\":\"as9\",\"name\":\"تقرير المشروع\",\"timesort\":0,\"url\":\"https://moodle.iugaza.edu.ps/mod/assign/view.php?id=9\",\"course\":{\"fullname\":\"هندسة البرمجيات\"}}]}");
+        a.tab = 2; a.buildNav(); a.render(false); a.scroll.scrollTo(0, 99999); shot(a, "03c_tasks_nodate"); a.scroll.scrollTo(0, 0);
         a.taskView = 1; a.tab = 2; a.buildNav(); a.render(false); shot(a, "03b_tasks_late"); a.taskView = 0; a.tab = 0;
         String[] n = {"01_today", "02_courses", "03_tasks", "04_grades", "05_more"};
         for (int i = 0; i < 5; i++) { a.tab = i; a.buildNav(); a.render(false); shot(a, n[i]); }
@@ -131,7 +133,7 @@ public class ShotsTest {
         seed(c);
         Store st = new Store(c);
         st.put("c_course_1", "{\"sections\":[{\"name\":\"عام\",\"items\":[{\"type\":\"forum\",\"name\":\"الإعلانات\",\"url\":\"https://moodle.iugaza.edu.ps/mod/forum/view.php?id=1\"}]},"
-                + "{\"name\":\"الوحدة الأولى\",\"items\":[{\"type\":\"resource\",\"name\":\"المحاضرة الأولى - مقدمة\",\"url\":\"https://moodle.iugaza.edu.ps/mod/resource/view.php?id=2\"},"
+                + "{\"name\":\"الوحدة الأولى\",\"items\":[{\"type\":\"label\",\"name\":\"محاضرات الأسبوع الأول. اقرأوا الفصل الأول قبل اللقاء\",\"url\":\"https://moodle.iugaza.edu.ps/course/view.php?id=1\"},{\"type\":\"video\",\"name\":\"شرح المحاضرة الأولى\",\"url\":\"https://youtu.be/x\"},{\"type\":\"quiz\",\"name\":\"كويز 1\",\"url\":\"https://moodle.iugaza.edu.ps/course/view.php?id=1\",\"lock\":true},{\"type\":\"resource\",\"name\":\"المحاضرة الأولى - مقدمة\",\"url\":\"https://moodle.iugaza.edu.ps/mod/resource/view.php?id=2\"},"
                 + "{\"type\":\"assign\",\"name\":\"الواجب الأول\",\"url\":\"https://moodle.iugaza.edu.ps/mod/assign/view.php?id=3\"},"
                 + "{\"type\":\"quiz\",\"name\":\"اختبار قصير 1\",\"url\":\"https://moodle.iugaza.edu.ps/mod/quiz/view.php?id=4\"}]}]}");
         ToolActivity a = Robolectric.buildActivity(ToolActivity.class, new Intent().putExtra("tool", "course").putExtra("course", "1").putExtra("name", "مبادئ البرمجة 1")).setup().get();

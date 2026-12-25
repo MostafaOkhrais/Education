@@ -379,6 +379,9 @@ final class Moodle {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject sc = a.getJSONObject(i);
                 JSONArray ms = sc.optJSONArray("modules"), items = new JSONArray();
+                java.util.HashSet<String> seen = new java.util.HashSet<>();
+                String page = base + "/course/view.php?id=" + id;
+                text(items, seen, sc.optString("summary"), base, page, false);
                 for (int k = 0; ms != null && k < ms.length(); k++) {
                     JSONObject m = ms.getJSONObject(k);
                     String ty = m.optString("modname"), url = m.optString("url");
@@ -387,8 +390,20 @@ final class Moodle {
                         String fu = ct.getJSONObject(0).optString("fileurl");
                         url = fu + (fu.contains("?") ? "&" : "?") + "token=" + tok;
                     }
-                    if (url.isEmpty() || ty.equals("label")) continue;
+                    String ds = m.optString("description");
+                    if (ty.equals("label")) { text(items, seen, ds, base, page, true); continue; }
+                    if (ty.equals("subsection")) continue;
+                    if (!m.optBoolean("uservisible", true)) {
+                        items.put(new JSONObject().put("type", ty).put("name", strip(m.optString("name"))).put("url", page).put("lock", true));
+                        continue;
+                    }
+                    if (url.isEmpty()) continue;
                     items.put(new JSONObject().put("type", ty).put("name", strip(m.optString("name"))).put("url", url));
+                    links(items, seen, ds, base);
+                }
+                for (int k = 0; k < items.length(); k++) {
+                    String u = items.getJSONObject(k).optString("url");
+                    if (u.contains("/webservice/pluginfile.php") && !u.contains("token=")) items.getJSONObject(k).put("url", u + (u.contains("?") ? "&" : "?") + "token=" + tok);
                 }
                 if (items.length() > 0) secs.put(new JSONObject().put("name", strip(sc.optString("name"))).put("items", items));
             }
@@ -435,7 +450,7 @@ final class Moodle {
                 JSONArray its = secs.getJSONObject(i).getJSONArray("items");
                 for (int k = 0; k < its.length(); k++) {
                     JSONObject o = its.getJSONObject(k);
-                    if (o.optString("type").equals("forum") && NEWS.matcher(o.optString("name")).find()) {
+                    if (o.optString("type").equals("forum") && o.optString("url").contains("/mod/forum/") && NEWS.matcher(o.optString("name")).find()) {
                         String id = find(o.optString("url"), "[?&]id=(\\d+)");
                         if (id != null) { nf = id; break; }
                     }
@@ -540,6 +555,9 @@ final class Moodle {
             case "grades":
                 out = tok != null ? apiGrades() : grades();
                 break;
+            case "asg":
+                out = noDue(now);
+                break;
             case "ann":
                 out = announcements();
                 break;
@@ -552,18 +570,47 @@ final class Moodle {
         return out;
     }
 
-    private String events(long now) throws IOException {
-        String[] tries = {
-            "{\"limitnum\":60,\"timesortfrom\":" + (now - 3600) + ",\"limittononsuspendedevents\":true}",
-            "{\"timesortfrom\":" + (now - 3600) + ",\"limitnum\":50}",
-            "{\"timesortfrom\":" + (now - 3600) + "}"};
-        IOException last = null;
-        for (String a : tries) {
-            try {
-                String d = ajax("core_calendar_get_action_events_by_timesort", a);
-                if (d.startsWith("{")) return withOverdue(d, now);
-            } catch (Expired e) { throw e; } catch (IOException e) { last = e; }
+    // كل المهام بين تاريخين، صفحة ورا صفحة (مودل بيرجّع 50 كحد أقصى بالطلب)
+    private JSONArray actions(long from, long to) throws IOException, org.json.JSONException {
+        JSONArray all = new JSONArray();
+        String extra = ",\"limittononsuspendedevents\":true";
+        long after = 0;
+        for (int p = 0; p < 5; p++) {
+            String a = "{\"limitnum\":50,\"timesortfrom\":" + from + (to > 0 ? ",\"timesortto\":" + to : "") + (after > 0 ? ",\"aftereventid\":" + after : "");
+            String d;
+            try { d = ajax("core_calendar_get_action_events_by_timesort", a + extra + "}"); }
+            catch (Expired e) { throw e; }
+            catch (IOException e) {
+                if (extra.isEmpty()) throw e;
+                extra = "";   // نسخ مودل القديمة ما بتعرف هالخيار
+                d = ajax("core_calendar_get_action_events_by_timesort", a + "}");
+            }
+            JSONArray ev = new JSONObject(d).optJSONArray("events");
+            for (int i = 0; ev != null && i < ev.length(); i++) all.put(ev.get(i));
+            if (ev == null || ev.length() < 50) break;
+            after = ev.getJSONObject(ev.length() - 1).optLong("id");
+            if (after == 0) break;
         }
+        return all;
+    }
+
+    private String events(long now) throws IOException {
+        IOException last = null;
+        try {
+            JSONArray up = actions(now - 3600, 0), od = new JSONArray(), cal = new JSONArray();
+            // الفايتة (آخر 45 يوم ولسا مش مسلّمة)، ومواعيد كتبها الدكتور بالتقويم بإيده (زي امتحان). لو فشلوا عادي
+            try { od = actions(now - 45 * 86400L, now); } catch (Expired e) { throw e; } catch (Exception ignored) { }
+            try {
+                JSONArray c = new JSONObject(ajax("core_calendar_get_calendar_upcoming_view", "{\"courseid\":1,\"categoryid\":0}")).optJSONArray("events");
+                for (int i = 0; c != null && i < c.length(); i++) {
+                    JSONObject e = c.getJSONObject(i);
+                    if (!e.isNull("modulename") && !e.optString("modulename").isEmpty()) continue;
+                    cal.put(new JSONObject().put("id", e.optString("id")).put("name", e.optString("name")).put("timesort", e.optLong("timesort", e.optLong("timestart")))
+                            .put("url", e.optString("viewurl", e.optString("url"))).putOpt("course", e.optJSONObject("course")));
+                }
+            } catch (Expired e) { throw e; } catch (Exception ignored) { }
+            return merge(up, od, cal);
+        } catch (Expired e) { throw e; } catch (IOException e) { last = e; } catch (org.json.JSONException e) { last = new IOException("رد غير متوقع من الموقع"); }
         try {
             String d = ajax("core_calendar_get_calendar_upcoming_view", "{\"courseid\":1,\"categoryid\":0}");
             JSONArray src = new JSONObject(d).optJSONArray("events");
@@ -584,33 +631,15 @@ final class Moodle {
         }
     }
 
-    // بضيف الواجبات الفايتة (آخر 45 يوم ولسا مش مسلّمة) ولو فشلت عادي
-    private String withOverdue(String upcoming, long now) throws IOException {
-        try {
-            String[] tries = {
-                "{\"timesortfrom\":" + (now - 45 * 86400L) + ",\"timesortto\":" + now + ",\"limitnum\":50,\"limittononsuspendedevents\":true}",
-                "{\"timesortfrom\":" + (now - 45 * 86400L) + ",\"timesortto\":" + now + ",\"limitnum\":50}"};
-            for (String a : tries) {
-                try {
-                    String d = ajax("core_calendar_get_action_events_by_timesort", a);
-                    if (!d.startsWith("{")) continue;
-                    JSONArray up = new JSONObject(upcoming).optJSONArray("events");
-                    JSONArray od = new JSONObject(d).optJSONArray("events");
-                    java.util.HashSet<String> seen = new java.util.HashSet<>();
-                    java.util.ArrayList<JSONObject> all = new java.util.ArrayList<>();
-                    for (JSONArray src : new JSONArray[]{up, od})
-                        for (int i = 0; src != null && i < src.length(); i++) {
-                            JSONObject e = src.getJSONObject(i);
-                            if (seen.add(e.optString("id", e.optString("name") + e.optLong("timesort")))) all.add(e);
-                        }
-                    java.util.Collections.sort(all, (x, y) -> Long.compare(x.optLong("timesort"), y.optLong("timesort")));
-                    JSONArray out = new JSONArray();
-                    for (JSONObject e : all) out.put(e);
-                    return new JSONObject().put("events", out).toString();
-                } catch (Expired e) { throw e; } catch (IOException e) { /* جرّب التالي */ }
-            }
-        } catch (Expired e) { throw e; } catch (Exception e) { /* نكتفي بالقادمة */ }
-        return upcoming;
+    static String merge(JSONArray... srcs) throws org.json.JSONException {
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        java.util.ArrayList<JSONObject> all = new java.util.ArrayList<>();
+        for (JSONArray src : srcs)
+            for (int i = 0; i < src.length(); i++) if (seen.add(Store.evKey(src.getJSONObject(i)))) all.add(src.getJSONObject(i));
+        java.util.Collections.sort(all, (x, y) -> Long.compare(x.optLong("timesort"), y.optLong("timesort")));
+        JSONArray out = new JSONArray();
+        for (JSONObject e : all) out.put(e);
+        return new JSONObject().put("events", out).toString();
     }
 
     // درجات المادة بالتفصيل من صفحة تقرير الطالب
@@ -665,14 +694,20 @@ final class Moodle {
         }
         Res r = req("GET", base + "/course/view.php?id=" + enc(id), null, null);
         ensureSession(r);
-        String out = parseCourse(r.body, base);
+        String page = base + "/course/view.php?id=" + id;
+        java.util.TreeMap<Integer, JSONObject> secs = parseSecs(r.body, base, page);
+        otherSections(r.body, id, secs, page);
+        if (r.body.contains("core_courseformat"))
+            try { mergeState(secs, ajax("core_courseformat_get_state", "{\"courseid\":" + id + "}"), page); }
+            catch (Expired e) { throw e; } catch (IOException | org.json.JSONException ignored) { }
+        String out = pack(secs);
         st.put("c_course_" + id, out);
         st.putLong("t_course_" + id, System.currentTimeMillis());
         return out;
     }
 
     static String strip(String h) {
-        String t = h.replaceAll("(?s)<span class=\"accesshide[^\"]*\">.*?</span>", "")
+        String t = h.replaceAll("(?s)<span class=\"(?:accesshide|visually-hidden|sr-only)[^\"]*\"[^>]*>.*?</span>", "")
                 .replaceAll("(?s)<[^>]+>", " ")
                 .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
                 .replace("&#039;", "'").replace("&#39;", "'").replace("&nbsp;", " ");
@@ -680,13 +715,27 @@ final class Moodle {
     }
 
     // بقرا صفحة المادة (مودل 3 و 4): {sections:[{name,items:[{type,name,url}]}]}
-    static String parseCourse(String html, String base) {
-        JSONArray secs = new JSONArray();
+    static String parseCourse(String html, String base) { return pack(parseSecs(html, base, base)); }
+
+    private static String pack(java.util.TreeMap<Integer, JSONObject> m) {
+        JSONArray out = new JSONArray();
+        try {
+            for (JSONObject s : m.values()) if (s.getJSONArray("items").length() > 0)
+                out.put(new JSONObject().put("name", s.optString("name")).put("items", s.getJSONArray("items")));
+            return new JSONObject().put("sections", out).toString();
+        } catch (Exception e) { return "{\"sections\":[]}"; }
+    }
+
+    static final Pattern VIEW = Pattern.compile("(?s)<a[^>]*href=\"([^\"]*/mod/(\\w+)/view\\.php\\?id=\\d+[^\"]*)\"[^>]*>(.*?)</a>");
+
+    // الأقسام برقمها. sum = القسم معروض كعنوان بس ومحتواه بصفحة لحاله، did = رقمه بقاعدة مودل
+    static java.util.TreeMap<Integer, JSONObject> parseSecs(String html, String base, String page) {
+        java.util.TreeMap<Integer, JSONObject> res = new java.util.TreeMap<>();
         try {
             Matcher m = Pattern.compile("<li[^>]*\\bid=\"section-(\\d+)\"[^>]*>").matcher(html);
             java.util.ArrayList<int[]> pos = new java.util.ArrayList<>();
             java.util.ArrayList<String> tags = new java.util.ArrayList<>();
-            while (m.find()) { pos.add(new int[]{m.start(), m.end()}); tags.add(m.group()); }
+            while (m.find()) { pos.add(new int[]{m.start(), m.end(), Integer.parseInt(m.group(1))}); tags.add(m.group()); }
             for (int k = 0; k < pos.size(); k++) {
                 int end = k + 1 < pos.size() ? pos.get(k + 1)[0] : html.length();
                 String chunk = html.substring(pos.get(k)[1], end);
@@ -698,20 +747,267 @@ final class Moodle {
                     if (h != null) name = strip(h);
                 }
                 name = name == null ? "" : strip(name);
-                JSONArray items = new JSONArray();
-                java.util.HashSet<String> seen = new java.util.HashSet<>();
-                Matcher a = Pattern.compile("(?s)<a[^>]*href=\"([^\"]*/mod/(\\w+)/view\\.php\\?id=\\d+[^\"]*)\"[^>]*>(.*?)</a>").matcher(chunk);
-                while (a.find()) {
-                    String url = a.group(1).replace("&amp;", "&");
-                    String nm = strip(a.group(3));
-                    if (nm.isEmpty() || seen.contains(url)) continue;
-                    seen.add(url);
-                    items.put(new JSONObject().put("type", a.group(2)).put("name", nm).put("url", url));
-                }
-                if (items.length() > 0) secs.put(new JSONObject().put("name", name).put("items", items));
+                JSONObject sec = new JSONObject().put("name", name).put("items", items(chunk, base, page, !html.contains("modtype_") || !chunk.contains("modtype_") && chunk.contains("class=\"activity ")))
+                        .put("sum", tag.contains("section-summary")).put("did", String.valueOf(find(tag, "data-id=\"(\\d+)\"")));
+                if (!res.containsKey(pos.get(k)[2])) res.put(pos.get(k)[2], sec);
             }
-            return new JSONObject().put("sections", secs).toString();
-        } catch (Exception e) { return "{\"sections\":[]}"; }
+        } catch (Exception ignored) { }
+        return res;
+    }
+
+    private static JSONArray items(String chunk, String base, String page, boolean plain) throws org.json.JSONException {
+        JSONArray out = new JSONArray();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        Matcher li = Pattern.compile("<li[^>]*\\bmodtype_(\\w+)[^>]*>").matcher(chunk);
+        java.util.ArrayList<int[]> at = new java.util.ArrayList<>();
+        java.util.ArrayList<String> ty = new java.util.ArrayList<>();
+        while (li.find()) { at.add(new int[]{li.start()}); ty.add(li.group(1)); }
+        String head = at.isEmpty() ? chunk : chunk.substring(0, at.get(0)[0]);
+        text(out, seen, box(head, "summarytext|summary"), base, page, false);
+        if (plain) {   // قوالب ما بتكتب نوع النشاط
+            Matcher a = VIEW.matcher(chunk);
+            while (a.find()) add(out, seen, a.group(2), strip(a.group(3)), a.group(1).replace("&amp;", "&"));
+            return out;
+        }
+        for (int i = 0; i < at.size(); i++) {
+            String c = chunk.substring(at.get(i)[0], i + 1 < at.size() ? at.get(i + 1)[0] : chunk.length()), t = ty.get(i);
+            if (t.equals("subsection")) continue;   // محتواه بيجي كقسم لحاله
+            String extra = box(c, "activity-altcontent|contentwithoutlink|contentafterlink");
+            if (t.equals("label")) { text(out, seen, extra, base, page, true); continue; }
+            boolean ok = false;
+            String mid = find(c, "id=\"module-(\\d+)\"");
+            Matcher a = VIEW.matcher(c);
+            while (!ok && a.find()) {
+                String n = strip(a.group(3));
+                // شرط الفتح أحياناً فيه رابط لنشاط ثاني
+                if (n.isEmpty() || mid != null && !a.group(1).matches(".*[?;&]id=" + mid + "(\\D.*)?")) continue;
+                add(out, seen, a.group(2), n, a.group(1).replace("&amp;", "&"));
+                ok = true;
+            }
+            if (ok) { links(out, seen, extra, base); continue; }
+            // نشاط بدون رابط: يا مقفل بشرط من الدكتور، يا ملفاته معروضة بنفس الصفحة
+            String n = find(c, "data-activityname=\"([^\"]*)\"");
+            if (n == null) n = find(c, "(?s)class=\"instancename\">(.*?)</span>");
+            if (n == null || strip(n).isEmpty() || mid == null) continue;
+            boolean lock = c.contains("availabilityinfo") || c.contains("isrestricted") || c.contains("dimmed");
+            out.put(new JSONObject().put("type", t).put("name", strip(n)).put("url", page + "#module-" + mid).put("cm", mid).put("lock", lock));
+            links(out, seen, c, base);
+        }
+        return out;
+    }
+
+    private static void add(JSONArray out, java.util.Set<String> seen, String type, String name, String url) throws org.json.JSONException {
+        if (name.isEmpty() || !seen.add(url)) return;
+        out.put(new JSONObject().put("type", type).put("name", name).put("url", url));
+    }
+
+    // محتوى أول div من الكلاسات المطلوبة، مع كل اللي جواه
+    static String box(String h, String cls) {
+        Matcher m = Pattern.compile("<div[^>]*class=\"(?:[^\"]*\\s)?(?:" + cls + ")(?:\\s[^\"]*)?\"[^>]*>").matcher(h);
+        if (!m.find()) return "";
+        Matcher d = Pattern.compile("<div\\b|</div>").matcher(h);
+        int depth = 1, p = m.end();
+        while (d.find(p)) {
+            depth += d.group().startsWith("</") ? -1 : 1;
+            if (depth == 0) return h.substring(m.end(), d.start());
+            p = d.end();
+        }
+        return "";
+    }
+
+    // نص كتبه الدكتور بالصفحة مباشرة (كثير بيحطوا المحاضرات والروابط هيك) + الروابط اللي جواه
+    private static void text(JSONArray out, java.util.Set<String> seen, String h, String base, String page, boolean pics) throws org.json.JSONException {
+        if (h.isEmpty()) return;
+        JSONArray ls = new JSONArray();
+        links(ls, seen, h, base);
+        String t = strip(h.replaceAll("(?s)<(script|style)\\b.*?</\\1>", " "));
+        if (t.length() > 400) t = t.substring(0, 400).trim() + "…";
+        boolean same = ls.length() == 1 && t.equals(ls.getJSONObject(0).optString("name"));
+        if (!t.isEmpty() && !same) out.put(new JSONObject().put("type", "label").put("name", t).put("url", page));
+        if (t.isEmpty() && ls.length() == 0 && pics) {
+            String src = find(h, "<img[^>]*src=\"([^\"]*pluginfile\\.php[^\"]*)\"");
+            if (src != null) add(ls, seen, "file", fileName(src), src.replace("&amp;", "&"));
+        }
+        for (int i = 0; i < ls.length(); i++) out.put(ls.get(i));
+    }
+
+    private static void links(JSONArray out, java.util.Set<String> seen, String h, String base) throws org.json.JSONException {
+        Matcher a = Pattern.compile("(?s)<a\\b[^>]*href=\"(https?://[^\"]+)\"[^>]*>(.*?)</a>").matcher(h);
+        while (a.find()) {
+            String u = a.group(1).replace("&amp;", "&"), n = strip(a.group(2)), t;
+            if (u.startsWith(base + "/")) {
+                if (!u.contains("pluginfile.php")) continue;   // روابط لأنشطة ثانية، بتطلع بمكانها
+                t = "file";
+            } else t = video(u) ? "video" : "url";
+            add(out, seen, t, n.isEmpty() || n.startsWith("http") && t.equals("file") ? fileName(u) : n, u);
+        }
+        Matcher f = Pattern.compile("<(iframe|video|audio|source)\\b[^>]*\\bsrc=\"(https?://[^\"]+)\"[^>]*>").matcher(h);
+        while (f.find()) {
+            String u = f.group(2).replace("&amp;", "&"), y = find(u, "youtube(?:-nocookie)?\\.com/embed/([\\w-]{11})"), n = find(f.group(), "title=\"([^\"]+)\"");
+            if (y != null) u = "https://www.youtube.com/watch?v=" + y;
+            add(out, seen, "video", n != null ? strip(n) : u.contains("pluginfile.php") ? fileName(u) : "فيديو", u);
+        }
+    }
+
+    private static boolean video(String u) { return u.contains("youtube.com/") || u.contains("youtu.be/") || u.contains("vimeo.com/"); }
+
+    private static String fileName(String u) {
+        String p = u.replaceAll("[?#].*$", "");
+        p = p.substring(p.lastIndexOf('/') + 1);
+        try { p = java.net.URLDecoder.decode(p, "UTF-8"); } catch (Exception ignored) { }
+        return p.isEmpty() ? u : p;
+    }
+
+    // مواد بتعرض كل أسبوع بصفحة لحاله: بنفتح الأقسام اللي ما بيّن محتواها
+    private void otherSections(String html, String id, java.util.TreeMap<Integer, JSONObject> secs, String page) throws IOException {
+        Matcher m = Pattern.compile("href=\"([^\"#]*/course/(?:section\\.php\\?id=(\\d+)|view\\.php\\?[^\"#]*section=(\\d+))[^\"#]*)").matcher(html);
+        java.util.LinkedHashMap<String, String> todo = new java.util.LinkedHashMap<>();
+        java.util.HashMap<String, Integer> byDid = new java.util.HashMap<>();
+        for (Map.Entry<Integer, JSONObject> e : secs.entrySet()) byDid.put(e.getValue().optString("did"), e.getKey());
+        while (m.find()) {
+            String u = m.group(1).replace("&amp;", "&");
+            if (m.group(3) != null && !u.matches(".*[?&]id=" + id + "(&.*)?$")) continue;
+            Integer n = m.group(3) != null ? Integer.valueOf(m.group(3)) : byDid.get(m.group(2));
+            if (n != null && secs.containsKey(n) && !secs.get(n).optBoolean("sum")) continue;
+            String k = n != null ? "n" + n : "d" + m.group(2);
+            if (!todo.containsKey(k) && todo.size() < 30) todo.put(k, u);
+        }
+        IOException fail = null;
+        for (Map.Entry<String, String> e : todo.entrySet()) {
+            try {
+                Res r = req("GET", e.getValue(), null, null);
+                ensureSession(r);
+                for (Map.Entry<Integer, JSONObject> s : parseSecs(r.body, base, page).entrySet()) {
+                    boolean mine = e.getKey().startsWith("d") ? !secs.containsKey(s.getKey()) : e.getKey().equals("n" + s.getKey());
+                    if (!mine) continue;
+                    JSONObject old = secs.get(s.getKey());
+                    if (s.getValue().optString("name").isEmpty() && old != null) s.getValue().put("name", old.optString("name"));
+                    if (old == null || s.getValue().getJSONArray("items").length() > 0) secs.put(s.getKey(), s.getValue());
+                }
+            } catch (Expired x) { throw x; } catch (IOException x) { fail = x; } catch (org.json.JSONException ignored) { }
+        }
+        // لو قسم ما وصل والنسخة المحفوظة موجودة، بنخليها بدل ما نستبدلها بنسخة ناقصة
+        if (fail != null && st.get("c_course_" + id) != null) throw fail;
+    }
+
+    // مودل 4+: قائمة بكل أنشطة المادة. بنضيف منها أي شي ما قدرنا نقراه من الصفحة
+    static void mergeState(java.util.TreeMap<Integer, JSONObject> secs, String state, String page) throws org.json.JSONException {
+        JSONObject s = new JSONObject(state);
+        java.util.HashSet<String> have = new java.util.HashSet<>();
+        for (JSONObject x : secs.values()) {
+            JSONArray its = x.getJSONArray("items");
+            for (int i = 0; i < its.length(); i++) {
+                JSONObject o = its.getJSONObject(i);
+                have.add(o.has("cm") ? o.optString("cm") : String.valueOf(find(o.optString("url"), "/mod/\\w+/view\\.php\\?id=(\\d+)")));
+            }
+        }
+        java.util.HashMap<String, String> names = new java.util.HashMap<>();
+        JSONArray ss = s.optJSONArray("section"), cm = s.optJSONArray("cm");
+        for (int i = 0; ss != null && i < ss.length(); i++) names.put(ss.getJSONObject(i).optString("number"), strip(ss.getJSONObject(i).optString("title")));
+        for (int i = 0; cm != null && i < cm.length(); i++) {
+            JSONObject c = cm.getJSONObject(i);
+            String t = c.optString("module"), u = c.optString("url");
+            if (t.equals("label") || t.equals("subsection") || t.isEmpty() || !c.optBoolean("visible", true) || !have.add(c.optString("id"))) continue;
+            boolean lock = !c.optBoolean("uservisible", true) || u.isEmpty();
+            int n = c.optInt("sectionnumber");
+            if (!secs.containsKey(n)) secs.put(n, new JSONObject().put("name", names.containsKey("" + n) ? names.get("" + n) : "").put("items", new JSONArray()));
+            secs.get(n).getJSONArray("items").put(new JSONObject().put("type", t).put("name", strip(c.optString("name")))
+                    .put("url", lock ? page : u).put("cm", c.optString("id")).put("lock", lock));
+        }
+    }
+
+    // ---------- واجبات بدون موعد تسليم (تقويم مودل ما بيرجّعها) ----------
+
+    // صفحة «كل الواجبات» بالمادة: [{id,name,url,s}] للي ما إلها موعد. s = نص حالة التسليم
+    static JSONArray parseNoDue(String html, String base) {
+        JSONArray out = new JSONArray();
+        try {
+            for (String row : html.split("<tr")) {
+                Matcher a = Pattern.compile("(?s)<a[^>]*href=\"([^\"]*view\\.php\\?id=(\\d+)[^\"]*)\"[^>]*>(.*?)</a>").matcher(row);
+                if (!a.find() || strip(a.group(3)).isEmpty() || a.group(1).contains("/mod/") && !a.group(1).contains("/mod/assign/")) continue;
+                String sub;
+                if (row.contains("data-mdl-overview-item")) {
+                    // مودل 5: نفس الصفحة فيها كل أنواع الأنشطة
+                    if (!a.group(1).contains("/mod/assign/")) continue;
+                    String due = find(row, "data-mdl-overview-item=\"duedate\"\\s+data-mdl-overview-value=\"([^\"]*)\"");
+                    if (due != null && !due.isEmpty()) continue;
+                    sub = find(row, "data-mdl-overview-item=\"submissionstatus\"\\s+data-mdl-overview-value=\"([^\"]*)\"");
+                } else {
+                    Matcher td = Pattern.compile("(?s)<td[^>]*>(.*?)</td>").matcher(row.substring(a.end()));
+                    if (!td.find() || !strip(td.group(1)).equals("-")) continue;
+                    sub = td.find() ? strip(td.group(1)) : "";
+                }
+                out.put(new JSONObject().put("id", a.group(2)).put("name", strip(a.group(3))).put("url", base + "/mod/assign/view.php?id=" + a.group(2)).put("s", sub == null ? "" : sub));
+            }
+        } catch (org.json.JSONException ignored) { }
+        return out;
+    }
+
+    // مادة الفصل الحالي: ما خلصت، ولو ما إلها تاريخ نهاية لازم تكون بلشت خلال آخر 8 شهور
+    static boolean current(JSONObject c, long now) {
+        long s = c.optLong("startdate"), e = c.optLong("enddate");
+        return e > 0 ? e > now : s <= 0 || s > now - 240 * 86400L;
+    }
+
+    private String noDue(long now) throws IOException {
+        JSONArray out = new JSONArray();
+        IOException fail = null;
+        try {
+            JSONArray cs = new JSONObject(st.get("c_courses") == null ? fetch("courses") : st.get("c_courses")).optJSONArray("courses");
+            JSONObject old = new JSONObject(st.get("asg_st") == null ? "{}" : st.get("asg_st")), nw = new JSONObject();
+            for (int i = 0, n = 0; cs != null && i < cs.length() && n < 15; i++) {
+                JSONObject c = cs.getJSONObject(i);
+                if (!current(c, now)) continue;
+                n++;
+                try {
+                    JSONArray a;
+                    if (tok != null) a = apiNoDue(c.optString("id"));
+                    else {
+                        Res r = req("GET", base + "/mod/assign/index.php?id=" + enc(c.optString("id")), null, null);
+                        ensureSession(r);
+                        a = parseNoDue(r.body, base);
+                    }
+                    for (int k = 0; k < a.length(); k++) {
+                        JSONObject x = a.getJSONObject(k);
+                        String id = x.optString("id"), s = x.optString("s");
+                        if (s.isEmpty()) continue;   // ما بيحتاج تسليم من الموقع
+                        // نص الحالة حسب لغة الموقع، فبنفتح الواجب مرة وحدة بس كل ما تغيّرت حالته
+                        String was = old.optString(id);
+                        String v = was.endsWith("|" + s) ? was : (sent(x) ? "1" : "0") + "|" + s;
+                        nw.put(id, v);
+                        if (v.startsWith("1")) continue;
+                        out.put(new JSONObject().put("id", "as" + id).put("name", x.optString("name")).put("url", x.optString("url")).put("timesort", 0)
+                                .put("course", new JSONObject().put("id", c.optString("id")).put("fullname", strip(c.optString("fullname")))));
+                    }
+                } catch (Expired e) { throw e; } catch (IOException e) { fail = e; }
+            }
+            if (fail != null) throw fail;   // بتضل النسخة القديمة
+            st.put("asg_st", nw.toString());
+            return new JSONObject().put("events", out).toString();
+        } catch (org.json.JSONException e) { throw new IOException("رد غير متوقع من الموقع"); }
+    }
+
+    private boolean sent(JSONObject x) throws IOException {
+        if (x.has("sent")) return x.optBoolean("sent");
+        Res r = req("GET", x.optString("url"), null, null);
+        ensureSession(r);
+        return r.body.contains("submissionstatussubmitted");
+    }
+
+    private JSONArray apiNoDue(String cid) throws IOException, org.json.JSONException {
+        JSONArray out = new JSONArray();
+        JSONArray cs = new JSONObject(ws("mod_assign_get_assignments", "{\"courseids\":[" + enc(cid) + "]}")).optJSONArray("courses");
+        JSONArray as = cs == null || cs.length() == 0 ? null : cs.getJSONObject(0).optJSONArray("assignments");
+        for (int i = 0; as != null && i < as.length(); i++) {
+            JSONObject a = as.getJSONObject(i);
+            if (a.optLong("duedate") > 0 || a.optInt("nosubmissions") == 1) continue;
+            JSONObject la = new JSONObject(ws("mod_assign_get_submission_status", "{\"assignid\":" + a.optLong("id") + "}")).optJSONObject("lastattempt");
+            JSONObject sb = la == null ? null : la.optJSONObject("submission");
+            String s = sb == null ? "new" : sb.optString("status", "new");
+            out.put(new JSONObject().put("id", a.optString("cmid")).put("name", strip(a.optString("name")))
+                    .put("url", base + "/mod/assign/view.php?id=" + a.optString("cmid")).put("s", s).put("sent", s.equals("submitted")));
+        }
+        return out;
     }
 
     private String grades() throws IOException {

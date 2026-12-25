@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
+  "versionCode": 14,
   "minVersionCode": 0,
-  "versionName": "1.6.3",
-  "url": "https://thamara.tech/app/jamiati-thamara-1.6.3.apk",
-  "notes_ar": "عدّاد تثبيتات مجهول الهوية، وتحديث سياسة الخصوصية",
-  "notes_en": "Anonymous install counter and updated privacy policy"
+  "versionName": "1.6.4",
+  "url": "https://thamara.tech/app/jamiati-thamara-1.6.4.apk",
+  "notes_ar": "كل محتوى المواد صار يظهر: المحاضرات المكتوبة كنص وروابط، والأسابيع اللي بصفحات لحالها، والواجبات بدون موعد تسليم",
+  "notes_en": "All course content now shows: lectures posted as text or links, weeks on separate pages, and assignments without a due date"
 }

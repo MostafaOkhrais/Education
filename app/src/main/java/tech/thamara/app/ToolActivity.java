@@ -461,7 +461,7 @@ public class ToolActivity extends Activity {
                         for (int j = 0; j < its.length(); j++) {
                             final JSONObject o = its.getJSONObject(j);
                             if (o.optString("name").toLowerCase(Locale.ROOT).contains(ql) && n < 60) {
-                                nextClick = () -> startActivity(new Intent(this, WebActivity.class).putExtra("url", o.optString("url")));
+                                nextClick = () -> go(o.optString("url"));
                                 result(out, typeName(o.optString("type")), R.drawable.i_book, o.optString("name"), cn, q);
                                 n++;
                             }
@@ -918,7 +918,7 @@ public class ToolActivity extends Activity {
                 java.util.ArrayList<String> urls = new java.util.ArrayList<>();
                 for (int i = 0; secs != null && i < secs.length(); i++) {
                     JSONArray its = secs.getJSONObject(i).getJSONArray("items");
-                    for (int k = 0; k < its.length(); k++) if (its.getJSONObject(k).optString("type").equals("resource")) urls.add(its.getJSONObject(k).optString("url"));
+                    for (int k = 0; k < its.length(); k++) if (its.getJSONObject(k).optString("type").matches("resource|file") && !its.getJSONObject(k).optBoolean("lock")) urls.add(its.getJSONObject(k).optString("url"));
                 }
                 android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
                 for (String u : urls) {
@@ -1020,9 +1020,19 @@ public class ToolActivity extends Activity {
         return c;
     }
 
+    // روابط برّا مودل (يوتيوب، درايف…) بتفتح بتطبيقها
+    void go(String u) {
+        try {
+            if (u.startsWith(new Moodle(st).base)) startActivity(new Intent(this, WebActivity.class).putExtra("url", u));
+            else startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)));
+        } catch (Exception ignored) { }
+    }
+
     static String typeName(String t) {
         switch (t) {
-            case "resource": return "ملف";
+            case "resource": case "file": return "ملف";
+            case "label": return "نص";
+            case "video": return "فيديو";
             case "folder": return "مجلد";
             case "assign": return "واجب";
             case "quiz": return "اختبار";
@@ -1036,7 +1046,7 @@ public class ToolActivity extends Activity {
 
     static int typeColor(String t) {
         switch (t) {
-            case "resource": case "folder": return Ui.PALETTE[0];
+            case "resource": case "folder": case "file": return Ui.PALETTE[0];
             case "assign": return Ui.TERRA_D;
             case "quiz": return Ui.PALETTE[3];
             case "forum": return Ui.PALETTE[2];
@@ -1090,8 +1100,12 @@ public class ToolActivity extends Activity {
                     LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
                     cl.setMarginEnd(Ui.dp(this, 12));
                     r.addView(chip, cl);
-                    r.addView(Ui.tv(this, o.optString("name"), 14, Ui.INK, true), new LinearLayout.LayoutParams(0, -2, 1));
-                    r.setOnClickListener(v -> startActivity(new Intent(this, WebActivity.class).putExtra("url", o.optString("url"))));
+                    r.addView(Ui.tv(this, o.optString("name"), ty.equals("label") ? 13 : 14, Ui.INK, !ty.equals("label")), new LinearLayout.LayoutParams(0, -2, 1));
+                    if (o.optBoolean("lock")) { r.addView(Ui.icon(this, R.drawable.i_lock, Ui.MUTED, 18)); r.setAlpha(0.6f); r.setContentDescription(o.optString("name") + "، " + L.t("مقفل حالياً")); }
+                    r.setOnClickListener(v -> {
+                        if (o.optBoolean("lock")) android.widget.Toast.makeText(this, L.t("مقفل حالياً. شوف شرط الفتح بصفحة المادة"), android.widget.Toast.LENGTH_LONG).show();
+                        go(o.optString("url"));
+                    });
                     Ui.add(courseBody, r, 8);
                 }
             }

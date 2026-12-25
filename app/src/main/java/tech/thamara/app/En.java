@@ -3,6 +3,12 @@ package tech.thamara.app;
 // ترجمة للإنجليزي (المفتاح هو النص العربي نفسه)
 final class En {
     static final String[][] PAIRS = {
+        {"نص", "Text"},
+        {"فيديو", "Video"},
+        {"بدون موعد", "No date"},
+        {"بدون موعد تسليم", "No due date"},
+        {"مقفل حالياً", "Locked for now"},
+        {"مقفل حالياً. شوف شرط الفتح بصفحة المادة", "Locked for now. See the unlock condition on the course page"},
         {"جامعة غزة", "Gaza University"},
         {"جامعة الإسراء - غزة", "Israa University - Gaza"},
         {"جامعة بيت لحم", "Bethlehem University"},
